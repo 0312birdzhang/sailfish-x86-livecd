@@ -45,7 +45,7 @@ Base image versions are pinned and verified by SHA256. Ubuntu packages come from
 
 Mesa build dependencies, including amd64 and i386 development libraries, are installed in `$SFOS_WORK/build/graphics-sdk`. The graphics sources, build options, and file checksums are recorded in [`dist/graphics-amd64.json`](dist/graphics-amd64.json) and [`dist/graphics-i386.json`](dist/graphics-i386.json). The SDK package versions are listed in [`dist/graphics-sdk-packages.tsv`](dist/graphics-sdk-packages.tsv). The first build downloads the dependencies and compiles Mesa for both architectures.
 
-The current image uses the SDK's original package set. Installation of extra packages is disabled.
+The image replaces the Jolla Store client with Chum GUI 0.6.12. The [initial launcher layout](config/applications.menu) starts with Phone, Messages, People and Browser.
 
 ## Boot the image
 
@@ -57,7 +57,20 @@ Click and drag sideways to unlock the screen. Drag up from the bottom to open th
 
 On QEMU with TCG, graphics initialization can take a while. If the display goes idle, move the mouse to wake it.
 
-## Save changes across reboots
+## Install to disk
+
+**Installation erases all partitions on the selected disk, including any existing Sailfish user data.** Back up your data and use a disk of at least 10 GB (10,000,000,000 bytes, about 9.31 GiB).
+
+1. Boot from USB and select **Install Sailfish OS to disk (erase entire disk)**. Installation works offline.
+2. Check the size, model and serial number. Enter the whole disk path (for example, `/dev/sda`) or leave it blank to cancel. **Pressing Enter with a valid path immediately erases the disk without further confirmation.** On VMware, the installer powers off the VM on success. Disconnect the ISO and start the VM from its disk. Other systems reboot automatically. Wait for the firmware startup screen before removing the USB drive, or select the installed disk in the boot menu.
+
+The installed Ubuntu account is `sfadmin` with password `ubuntu`. The Sailfish account is `defaultuser` with password `sailfish`.
+
+The GPT includes a BIOS boot partition, a 512 MiB EFI partition and three ext4 filesystems. On a 10 GB disk, Ubuntu uses 4 GiB at `/`, Sailfish uses 3 GiB at `/opt/sailfish/rootfs` and its home directory uses the remaining space (about 1.8 GiB) at `/opt/sailfish/rootfs/home`. On larger disks, the Ubuntu and Sailfish partitions grow up to 16 GiB and 32 GiB respectively. UEFI uses the fallback path `EFI/BOOT/BOOTX64.EFI`.
+
+Ubuntu automatically starts Sailfish through systemd-nspawn. Press `Ctrl+Alt+F2` to log in as `sfadmin` and run `sudo nmtui` to configure Wi-Fi. Press `Ctrl+Alt+F7` to return to Sailfish.
+
+## Save changes across live sessions
 
 Persistence requires the `persistent` boot option and an ext4 partition labeled `writable`. If casper cannot find that partition, it keeps changes in RAM and discards them on reboot.
 
@@ -93,7 +106,7 @@ On older images, press `e` in GRUB, append `persistent` to the `linux` line, the
 
 ## Console and networking
 
-The Ubuntu console user is `live` and can run `sudo` without a password. The Sailfish user is `defaultuser`, with the default password `live`.
+In live sessions only, the Ubuntu console user `live` can run `sudo` without a password and the Sailfish user `defaultuser` has the default password `live`.
 
 SSH access to Sailfish is off by default. In **Settings → Developer mode**, enable remote connections and set the login password. Connect to the Ubuntu host's IP address on port 2222:
 

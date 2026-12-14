@@ -10,12 +10,12 @@ apt-get install -y --no-install-recommends \
     xserver-xorg-video-fbdev xserver-xorg-video-vesa \
     xinit xauth x11-xserver-utils xterm mesa-utils libgl1-mesa-dri \
     network-manager nftables pulseaudio alsa-utils sudo \
-    squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin \
+    squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub2-common fdisk e2fsprogs \
     mtools dosfstools curl ca-certificates weston zstd
 
 install -m 0644 /tmp/casper-live.conf /etc/casper.conf
 
-systemctl enable sailfish-live.service NetworkManager.service systemd-networkd.service \
+systemctl enable sailfish-live.service sailfish-install.service NetworkManager.service systemd-networkd.service \
     systemd-resolved.service sailfish-dns.path sailfish-ssh.socket
 systemctl set-default graphical.target
 systemctl mask systemd-networkd-wait-online.service NetworkManager-wait-online.service \
@@ -30,6 +30,7 @@ EOF
 
 chmod 0600 /etc/netplan/01-live.yaml
 chmod 0755 /usr/local/bin/sailfish-session
+chmod 0755 /usr/local/sbin/sailfish-install
 chmod 0755 /usr/local/bin/sailfish-ssh-proxy
 chmod 0755 /usr/share/initramfs-tools/scripts/casper-bottom/90-sailfish-persistence
 printf 'sailfish-live\n' > /etc/hostname

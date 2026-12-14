@@ -1,0 +1,21 @@
+<Menu><Name>Applications</Name>
+    <Filename>voicecall-ui.desktop</Filename>
+    <Filename>jolla-messages.desktop</Filename>
+    <Filename>jolla-contacts.desktop</Filename>
+    <Filename>sailfish-browser.desktop</Filename>
+    <Filename>jolla-email.desktop</Filename>
+    <Filename>jolla-calendar.desktop</Filename>
+    <Filename>jolla-camera.desktop</Filename>
+    <Filename>jolla-gallery.desktop</Filename>
+    <Filename>jolla-mediaplayer.desktop</Filename>
+    <Filename>jolla-clock.desktop</Filename>
+    <Filename>jolla-calculator.desktop</Filename>
+    <Filename>jolla-notes.desktop</Filename>
+    <Filename>sailfishos-chum-gui.desktop</Filename>
+    <Filename>jolla-settings.desktop</Filename>
+    <Filename>sailfish-filemanager.desktop</Filename>
+    <Filename>fingerterm.desktop</Filename>
+    <Filename>sailfish-tutorial.desktop</Filename>
+    <Filename>simkit.desktop</Filename>
+    <Filename>silicacomponentgallery-qt5.desktop</Filename>
+</Menu>

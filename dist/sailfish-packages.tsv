@@ -732,6 +732,7 @@ sailfish-utilities-all-translations-pack	0.9.0-1.6.1.jolla	noarch
 sailfish-version	5.2.0-1.14.22.jolla	noarch
 sailfish-version-variant	5.2.0-1.14.22.jolla	noarch
 sailfish-wayland-libs	0.1.5-1.6.1.jolla	i486
+sailfishos-chum-gui	0.6.12-1.13.1.bso	i486
 sailfishshare-components	1.1.14-1.8.1.jolla	i486
 sailfishsilica-qt5	1.2.157-1.39.1.jolla	i486
 sailfishsilica-qt5-demos	1.2.157-1.39.1.jolla	i486
@@ -765,7 +766,6 @@ ssu-declarative	1.6.6-1.16.2.jolla	i486
 ssu-groupadd	0.16.9-1.11.1.jolla	noarch
 ssu-sysinfo	1.5.0-1.8.4.jolla	i486
 ssu-vendor-data-jolla	1.1.4-1.16.1.jolla	noarch
-store-client	1.4.9-1.22.1.jolla	i486
 store-client-common	1.4.9-1.22.1.jolla	i486
 strace	6.18+git1-1.3.3.jolla	i486
 sudo	1.9.17p2+git1-1.5.6.jolla	i486

@@ -1,5 +1,7 @@
 [Unit]
-Description=Sailfish OS live session
+Description=Sailfish OS graphical session
+ConditionKernelCommandLine=!sfos.install
+RequiresMountsFor=/opt/sailfish/rootfs/home
 After=systemd-user-sessions.service systemd-networkd.service systemd-resolved.service sailfish-dns.service
 Wants=systemd-networkd.service systemd-resolved.service sailfish-dns.path
 Requires=sailfish-dns.service

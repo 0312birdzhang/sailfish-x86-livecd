@@ -18,6 +18,16 @@ fi
 /usr/lib/startup/create-home 100000
 /usr/lib/startup/hw-groups 100000
 
+rpm -U --replacepkgs /tmp/chum.rpm
+# os-update-service still needs store-client-common.
+if rpm -q store-client >/dev/null; then
+    rpm -e store-client
+fi
+launcher=/home/defaultuser/.config/lipstick
+install -d -o defaultuser -g defaultuser -m 0700 /home/defaultuser/.config "$launcher"
+install -o defaultuser -g defaultuser -m 0600 /tmp/applications.menu "$launcher/"
+rm -f /tmp/chum.rpm /tmp/applications.menu
+
 if rpm -qa --qf '%{NAME}\n' | grep -Eqi 'droid|hybris'; then
     echo 'The rootfs contains an excluded Android adaptation package.' >&2
     exit 1

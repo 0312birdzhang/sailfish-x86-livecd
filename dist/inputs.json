@@ -39,5 +39,10 @@
       "sha256": "e3d0f868e337b88a7b00736b2136c18c2c10937274105ce68cb3418215391570",
       "url": "https://releases.jolla.com/releases/5.2.0.22/jolla/i486/oss/i486/zypper-1.14.68+git1-1.7.4.jolla.i486.rpm"
     }
-  ]
+  ],
+  "chum_gui": {
+    "filename": "sailfishos-chum-gui-0.6.12-1.13.1.bso.i486.rpm",
+    "sha256": "417a1eb2d39ea09a9df30ab1a73ac0ed3142a4213f55c55c155437f2968c48cb",
+    "url": "https://repo.sailfishos.org/obs/sailfishos:/chum/5.1_i486/i486/sailfishos-chum-gui-0.6.12-1.13.1.bso.i486.rpm"
+  }
 }

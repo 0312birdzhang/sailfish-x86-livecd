@@ -94,6 +94,14 @@ def sailfish_package_manager():
     return inputs
 
 
+def chum_gui():
+    filename = "sailfishos-chum-gui-0.6.12-1.13.1.bso.i486.rpm"
+    url = "https://repo.sailfishos.org/obs/sailfishos:/chum/5.1_i486/i486/" + filename
+    digest = "417a1eb2d39ea09a9df30ab1a73ac0ed3142a4213f55c55c155437f2968c48cb"
+    download(url, DOWNLOADS / filename, digest)
+    return {"filename": filename, "sha256": digest, "url": url}
+
+
 def main():
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -101,6 +109,7 @@ def main():
         sailfish_task = pool.submit(sailfish)
         weston_task = pool.submit(weston_compatibility)
         package_manager_task = pool.submit(sailfish_package_manager)
+        chum_task = pool.submit(chum_gui)
         inputs = {
             "sailfish_release": RELEASE,
             "sailfish_seed_release": SDK_SEED_RELEASE,
@@ -108,6 +117,7 @@ def main():
             "sailfish": sailfish_task.result(),
             "weston_compatibility": weston_task.result(),
             "sailfish_package_manager": package_manager_task.result(),
+            "chum_gui": chum_task.result(),
         }
     (DOWNLOADS / "inputs.json").write_text(json.dumps(inputs, indent=2) + "\n")
     print(json.dumps(inputs, indent=2), flush=True)

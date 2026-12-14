@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+fail() {
+    echo "$*" >&2
+    exit 1
+}
+
+finish() {
+    local status=$? action=reboot
+    trap - EXIT
+    if mountpoint -q "$target"; then
+        umount -R "$target" || status=1
+    fi
+    rmdir "$target" || status=1
+    if (( status == 0 )); then
+        touch /run/casper-no-prompt
+        # Avoid a warm reset after installation on VMware Workstation.
+        if [[ $(systemd-detect-virt --vm) == vmware ]] || grep -qs '^VMware' /sys/class/dmi/id/sys_vendor; then
+            action=poweroff
+            echo 'Installation complete. Powering off. Disconnect the ISO before starting the VM.'
+        else
+            echo 'Installation complete. Rebooting. Remove installation media after reset or boot from the installed disk.'
+        fi
+    else
+        echo 'Installation stopped. Check the messages above before retrying.'
+        read -r -p "Press Enter to reboot. " || exit 1
+    fi
+    # The live SquashFS loop still needs its backing file until shutdown.
+    # Detach only the media mount so systemd and casper-stop leave it alone.
+    if mountpoint -q /cdrom; then
+        umount --lazy /cdrom || echo 'Warning: could not detach installation media.' >&2
+    fi
+    systemctl "$action"
+    exit "$status"
+}
+
+check_disk() {
+    local nodes name kind mounts
+    udevadm settle
+    [[ -b $disk && $(lsblk -dnro TYPE,RO "$disk") == 'disk 0' ]] || fail 'Select a writable whole disk.'
+    [[ $(blockdev --getsize64 "$disk") == "$disk_bytes" ]] || fail 'Disk size changed. Start again.'
+    nodes=$(lsblk -nr -o KNAME,TYPE,MOUNTPOINTS "$disk")
+    while read -r name kind mounts; do
+        [[ $kind == disk || $kind == part ]] || fail 'Disk has dependent devices.'
+        [[ -z $mounts ]] || fail 'Disk is mounted or in use as swap.'
+        [[ ! -e /sys/class/block/$name/ro || $(<"/sys/class/block/$name/ro") == 0 ]] || fail 'Read-only device.'
+        if compgen -G "/sys/class/block/$name/holders/*" >/dev/null; then
+            fail 'Disk is in use.'
+        fi
+    done <<< "$nodes"
+    [[ $(<"/sys/class/block/${disk##*/}/diskseq") == "$sequence" ]] || fail 'Disk changed. Start again.'
+}
+
+
+configure_target() {
+    local rootfs=$target/opt/sailfish/rootfs
+    mount --rbind /dev "$target/dev"
+    mount --make-rslave "$target/dev"
+    mount -t proc proc "$target/proc"
+    mount -t sysfs sysfs "$target/sys"
+    mount -t tmpfs tmpfs "$target/run"
+    rm -f "$target/etc/systemd/system/serial-getty@ttyS0.service.d/live.conf" \
+        "$target/usr/share/initramfs-tools/scripts/casper-bottom/90-sailfish-persistence" \
+        "$target/etc/systemd/system/multi-user.target.wants/sailfish-install.service" \
+        "$target/etc/systemd/system/sailfish-install.service" "$target/usr/local/sbin/sailfish-install"
+    printf 'Sailfish OS on Ubuntu - host login: sfadmin\n' > "$target/etc/issue"
+    chroot "$target" useradd -m -s /bin/bash -G sudo sfadmin
+    printf 'sfadmin:ubuntu\n' | chroot "$target" chpasswd
+    mount --bind /dev "$rootfs/dev"
+    printf 'defaultuser:sailfish\n' | chroot "$rootfs" chpasswd
+    umount "$rootfs/dev"
+    echo 'Preparing the installed kernel and boot loaders...'
+    cat > "$target/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=4
+GRUB_DISTRIBUTOR="Sailfish OS"
+GRUB_CMDLINE_LINUX="systemd.unified_cgroup_hierarchy=0"
+GRUB_DISABLE_OS_PROBER=true
+EOF
+    chroot "$target" dpkg --no-triggers --purge casper
+    chroot "$target" dpkg --configure -a
+    chroot "$target" update-initramfs -u -k all
+    chroot "$target" grub-install --target=i386-pc "$disk"
+    chroot "$target" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram
+    chroot "$target" update-grub
+    test -s "$target/boot/efi/EFI/BOOT/BOOTX64.EFI"
+    grep -Eq '^[[:space:]]+linux[[:space:]].*root=UUID=' "$target/boot/grub/grub.cfg"
+}
+
+[[ $EUID == 0 && " $(cat /proc/cmdline) " == *' sfos.install '* ]] || fail 'Use the ISO installation menu.'
+target=$(mktemp -d /run/sailfish-target.XXXXXX)
+trap finish EXIT
+[[ $(findmnt -nro FSTYPE -M /rofs) == squashfs && -x /rofs/usr/sbin/grub-install && -d /rofs/opt/sailfish/rootfs/home ]] || fail 'Missing installation image.'
+echo 'Sailfish OS x86 - full disk installation (10 GB minimum)'
+udevadm settle
+lsblk -e 7 -o PATH,SIZE,TYPE,MODEL,SERIAL,MOUNTPOINTS
+echo "WARNING: Entering a disk path erases ALL its data without further confirmation."
+read -r -p 'Target disk (full path, blank to cancel): ' disk
+[[ $disk =~ ^/dev/((sd|vd|xvd)[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] || fail 'No valid disk selected.'
+sequence=$(<"/sys/class/block/${disk##*/}/diskseq")
+disk_bytes=$(blockdev --getsize64 "$disk")
+(( disk_bytes >= 10000000000 )) || fail 'At least 10 GB (10,000,000,000 bytes) required.'
+check_disk
+# Grow both roots with the disk, capped at the original partition sizes.
+extra_mib=$(( (disk_bytes - 10000000000) / 1048576 ))
+ubuntu_mib=$((4096 + extra_mib / 4))
+sailfish_mib=$((3072 + extra_mib * 5 / 8))
+if (( ubuntu_mib > 16384 )); then ubuntu_mib=16384; fi
+if (( sailfish_mib > 32768 )); then sailfish_mib=32768; fi
+lsblk -o PATH,SIZE,MODEL,SERIAL,FSTYPE,LABEL "$disk"
+echo "New GPT: BIOS boot, 512 MiB EFI, $ubuntu_mib MiB Ubuntu, $sailfish_mib MiB Sailfish, remaining space for /home."
+check_disk
+sfdisk --lock=yes --wipe always --wipe-partitions always "$disk" <<EOF
+label: gpt
+size=2MiB, type=21686148-6449-6E6F-744E-656564454649
+size=512MiB, type=U
+size=${ubuntu_mib}MiB, type=L
+size=${sailfish_mib}MiB, type=L
+type=L
+EOF
+udevadm settle
+prefix=$disk
+if [[ $disk == *[0-9] ]]; then prefix+=p; fi
+for number in 2 3 4 5; do
+    [[ $(lsblk -dnro PKNAME "$prefix$number") == "${disk##*/}" ]] || fail 'Partition mismatch.'
+done
+mkfs.fat -F 32 -n SFOS_EFI "${prefix}2"
+mkfs.ext4 -q -L ubuntu "${prefix}3"
+mkfs.ext4 -q -L sailfish "${prefix}4"
+mkfs.ext4 -q -m 1 -L sfos-home "${prefix}5"
+mount "${prefix}3" "$target"
+mkdir -p "$target/boot/efi" "$target/opt/sailfish/rootfs"
+mount "${prefix}4" "$target/opt/sailfish/rootfs"
+mkdir -p "$target/opt/sailfish/rootfs/home"
+mount "${prefix}5" "$target/opt/sailfish/rootfs/home"
+echo 'Copying Ubuntu and Sailfish from the read-only image. This may take several minutes.'
+cp -a /rofs/. "$target/"
+mount "${prefix}2" "$target/boot/efi"
+for number in 2 3 4 5; do
+    uuid[$number]=$(blkid -p -s UUID -o value "$prefix$number")
+done
+cat > "$target/etc/fstab" <<EOF
+UUID=${uuid[3]} / ext4 defaults 0 1
+UUID=${uuid[2]} /boot/efi vfat umask=0077 0 2
+UUID=${uuid[4]} /opt/sailfish/rootfs ext4 defaults 0 2
+UUID=${uuid[5]} /opt/sailfish/rootfs/home ext4 defaults 0 2
+EOF
+configure_target
+sync

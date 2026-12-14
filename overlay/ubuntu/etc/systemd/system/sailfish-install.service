@@ -1,0 +1,17 @@
+[Unit]
+Description=Install Sailfish OS to disk
+ConditionKernelCommandLine=sfos.install
+After=systemd-user-sessions.service systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sailfish-install
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+TTYReset=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

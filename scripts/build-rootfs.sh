@@ -68,6 +68,9 @@ ln -sfn /opt/weston9/usr/lib/x86_64-linux-gnu/libweston-9 \
 rsync -a "$work_directory/build/graphics/amd64/payload/" "$ubuntu_root/"
 rsync -a "$work_directory/build/graphics/i386/payload/" "$sailfish_root/"
 cp "$source_directory/scripts/configure-sailfish.sh" "$sailfish_root/tmp/configure-live.sh"
+chum_rpm=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["chum_gui"]["filename"])' "$work_directory/downloads/inputs.json")
+cp "$work_directory/downloads/$chum_rpm" "$sailfish_root/tmp/chum.rpm"
+cp "$source_directory/config/applications.menu" "$sailfish_root/tmp/applications.menu"
 rm -f "$sailfish_root/etc/resolv.conf"
 cp /etc/resolv.conf "$sailfish_root/etc/resolv.conf"
 host_audio_gid=$(awk -F: '$1 == "audio" {print $3}' "$ubuntu_root/etc/group")

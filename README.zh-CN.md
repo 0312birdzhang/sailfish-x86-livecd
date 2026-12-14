@@ -50,7 +50,7 @@ SFOS_WORK=/home/bird/data/tmp/sfos-live ./build.sh
 
 Mesa 编译依赖在 `SFOS_WORK/build/graphics-sdk` 中安装，包含 amd64 和 i386 开发库。图形源码、构建参数与安装文件校验值记录在 `dist/graphics-amd64.json` 和 `dist/graphics-i386.json`；SDK 包版本记录在 `dist/graphics-sdk-packages.tsv`。首次构建需要下载编译依赖并完成两套 Mesa 编译。
 
-当前镜像使用 SDK 原有软件包集合，额外软件安装已停用。
+镜像以 Chum GUI 0.6.12 替换了 Jolla 商店。新用户的应用顺序由 [applications.menu](config/applications.menu) 定义，前四项为电话、信息、联系人和浏览器。
 
 2026-11-24 的 5.2.0.22 构建已验证 GPU 与软件回退启动、正常设置应用、沙箱
 计算器的 GPU 访问，以及开发者模式 SSH 开启、经宿主端口 2222 的密码登录和关闭。
@@ -62,6 +62,19 @@ Mesa 编译依赖在 `SFOS_WORK/build/graphics-sdk` 中安装，包含 amd64 和
 
 启动菜单默认进入 `persistent` 模式，并提供持久化/临时会话各自的 basic graphics
 选项。basic graphics 携带 `nomodeset`，临时会话携带 `nopersistent`。
+
+## 安装到硬盘
+
+**整盘安装会删除目标盘上的全部分区和数据，包括已有的 Sailfish 用户数据。** 请先备份，准备至少 10 GB（100 亿字节，约 9.31 GiB） 的目标盘。可以先用 Live 模式检查显卡、键盘和网络。
+
+1. 从 U 盘启动，选择 **Install Sailfish OS to disk (erase entire disk)**。安装可离线完成。
+2. 核对容量、型号和序列号，输入整盘路径（例如 `/dev/sda`），留空可取消。**输入有效路径并回车后立即清盘，无需再次确认。** 在 VMware 中，安装成功后会自动关机。断开 ISO 后再从虚拟硬盘开机。其他环境下安装成功后自动重启，请等到出现主板启动画面再拔下安装 U 盘，或在启动菜单中选择目标硬盘。
+
+安装后的测试账号为 Ubuntu 管理员 `sfadmin`（密码 `ubuntu`）和 Sailfish 用户 `defaultuser`（密码 `sailfish`）。
+
+GPT 包含 BIOS 引导分区、512 MiB EFI 分区、4–16 GiB 的 Ubuntu 根分区、3–32 GiB 的 Sailfish 根分区和使用剩余空间的 Sailfish 用户数据分区。10 GB 磁盘上，两个根分区分别为 4 GiB 和 3 GiB，用户分区约为 1.8 GiB。两个根分区随磁盘容量增大而扩展，直到各自达到上限。后三个分区使用 ext4，分别挂载到 `/`、`/opt/sailfish/rootfs` 和 `/opt/sailfish/rootfs/home`。UEFI 使用默认启动路径 `EFI/BOOT/BOOTX64.EFI`。
+
+Ubuntu 启动后自动通过 systemd-nspawn 运行 Sailfish 图形会话。按 `Ctrl+Alt+F2` 登录 `sfadmin`，可执行 `sudo nmtui` 配置 Wi-Fi。按 `Ctrl+Alt+F7` 返回 Sailfish。
 
 ## Live 持久化
 
@@ -117,7 +130,7 @@ python3 scripts/test-persistence-vm.py \
 
 ## 控制台和网络
 
-Ubuntu 控制台用户为 `live`，支持免密 sudo。Sailfish 用户为 `defaultuser`，密码为 `live`。
+仅在 Live 模式下，Ubuntu 控制台用户为 `live`，支持免密 sudo，Sailfish 用户 `defaultuser` 的默认密码为 `live`。
 
 Sailfish SSH 默认关闭，可在开发者设置中启用远程登录。
 

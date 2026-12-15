@@ -1,0 +1,10 @@
+[Unit]
+Description=Sailfish Wi-Fi control socket
+
+[Socket]
+ListenStream=/run/sfos-wifi/control
+SocketMode=0600
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

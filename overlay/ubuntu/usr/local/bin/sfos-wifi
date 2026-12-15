@@ -1,0 +1,109 @@
+"""Handle one bounded request from the Sailfish system bus proxy."""
+import json
+import sys
+
+import dbus
+
+NM = 'org.freedesktop.NetworkManager'
+ROOT = '/org/freedesktop/NetworkManager'
+DEV = NM + '.Device'
+WIFI = DEV + '.Wireless'
+AP = NM + '.AccessPoint'
+PROFILE = NM + '.Settings.Connection'
+WLAN = '802-11-wireless'
+SEC = WLAN + '-security'
+PROPS = dbus.PROPERTIES_IFACE
+
+
+def security(ap):
+    flags = ap['WpaFlags'] | ap['RsnFlags']
+    if flags & 0x100:
+        return 'wpa-psk'
+    if flags & 0x400:
+        return 'sae'
+    if flags or ap['Flags'] & 1:
+        return 'unsupported'
+    return 'open'
+
+
+def handle(req, bus):
+    def interface(path, name):
+        return dbus.Interface(bus.get_object(NM, path, introspect=False), name)
+
+    manager = interface(ROOT, NM)
+    props = interface(ROOT, PROPS)
+    action = req['action']
+    if action in ('on', 'off'):
+        props.Set(NM, 'WirelessEnabled', dbus.Boolean(action == 'on', variant_level=1))
+    if not props.Get(NM, 'WirelessHardwareEnabled'):
+        return dict(error='blocked', enabled=False)
+    if not props.Get(NM, 'WirelessEnabled'):
+        return dict(enabled=False, networks=[])
+    for path in manager.GetDevices():
+        device = interface(path, PROPS)
+        if device.Get(DEV, 'DeviceType') == 2 and device.Get(DEV, 'Managed'):
+            break
+    else:
+        return dict(error='missing', enabled=True)
+    wireless = interface(path, WIFI)
+    if action == 'disconnect':
+        interface(path, DEV).Disconnect()
+    if action in ('scan', 'on'):
+        try:
+            wireless.RequestScan(dbus.Dictionary({}, signature='sv'))
+        except dbus.DBusException:
+            # NM may already be scanning. Return its current cache and poll again.
+            pass
+    state = int(device.Get(DEV, 'State'))
+    active = device.Get(WIFI, 'ActiveAccessPoint')
+    saved = {}
+    for profile in device.Get(DEV, 'AvailableConnections'):
+        settings = interface(profile, PROFILE).GetSettings()
+        if WLAN in settings:
+            key = settings.get(SEC, {}).get('key-mgmt', 'open')
+            saved[bytes(settings[WLAN]['ssid']), key] = profile
+
+    networks = {}
+    for point in wireless.GetAccessPoints():
+        try:
+            info = interface(point, PROPS).GetAll(AP, byte_arrays=True)
+        except dbus.DBusException:
+            continue
+        raw = bytes(info['Ssid'])
+        if not raw:
+            continue
+        mode = security(info)
+        key = (raw, mode)
+        profile = saved.get(key)
+        row = dict(id=point, name=raw.decode('utf8', 'replace'), mode=mode,
+                   strength=int(info['Strength']), saved=bool(profile),
+                   connected=state == 100 and point == active)
+        if action == 'connect' and req['id'] == point:
+            password = req.get('password', '')
+            if mode == 'unsupported':
+                return dict(error='unsupported')
+            if profile and not password:
+                manager.ActivateConnection(profile, path, point)
+            else:
+                config = {WLAN: {'ssid': dbus.ByteArray(raw)}}
+                if mode != 'open':
+                    if not isinstance(password, str) or not 1 <= len(password) <= 64:
+                        return dict(error='password')
+                    config[SEC] = {'key-mgmt': mode, 'psk': password}
+                manager.AddAndActivateConnection(dbus.Dictionary(config, signature='sa{sv}'), path, point)
+            return dict(connecting=True)
+        old = networks.get(key)
+        if not old or (row['connected'], row['strength']) > (old['connected'], old['strength']):
+            networks[key] = row
+    if action == 'connect':
+        return dict(error='gone')
+    rows = sorted(networks.values(), key=lambda n: (n['connected'], n['strength']), reverse=True)
+    return dict(enabled=True, state=state, networks=rows[:100])
+
+
+if __name__ == '__main__':
+    try:
+        result = handle(json.loads(sys.stdin.buffer.readline(2049)), dbus.SystemBus())
+    except (dbus.DBusException, ValueError, TypeError, KeyError):
+        result = dict(error='request')
+    print(json.dumps(result))

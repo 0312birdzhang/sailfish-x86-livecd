@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.sailfishlive.Wifi
+Exec=/usr/local/bin/sfos-wifi-proxy
+User=root

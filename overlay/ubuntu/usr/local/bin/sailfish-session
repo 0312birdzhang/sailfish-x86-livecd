@@ -104,6 +104,14 @@ nspawn_arguments=(
     --bind-ro="$graphics_directory/95-live-graphics.conf:/var/lib/environment/compositor/95-live-graphics.conf"
     --bind-ro="$graphics_directory/95-live-graphics.conf:/var/lib/environment/nemo/95-live-graphics.conf"
 )
+if [[ -S /run/sfos-wifi/control ]]; then
+    nspawn_arguments+=(--bind-ro=/run/sfos-wifi:/run/sfos-wifi)
+fi
+if [[ " $(cat /proc/cmdline) " == *" sfos.hints=stock "* ]]; then
+    echo 'Using stock home hints for this session'
+    stock=/opt/sailfish/rootfs/usr/share/sailfish-live/stock-hints
+    nspawn_arguments+=(--bind-ro="$stock/ReturnToHomeHint.qml:/usr/lib/qt5/qml/Sailfish/Silica/private/ReturnToHomeHint.qml")
+fi
 if [[ -d /dev/dri ]]; then
     nspawn_arguments+=(--property="DeviceAllow=char-drm rw" --bind=/dev/dri)
 fi

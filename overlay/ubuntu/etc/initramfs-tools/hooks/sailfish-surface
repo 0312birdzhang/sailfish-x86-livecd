@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+[ "$1" != prereqs ] || exit 0
+case "$version" in
+    *-surface) ;;
+    *) exit 0 ;;
+esac
+. /usr/share/initramfs-tools/hook-functions
+force_load mei_me
+force_load ipts

@@ -34,7 +34,7 @@ jobs:
           fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            7zip e2fsprogs fdisk fuse2fs fuse3 gcc-multilib lxc-utils \
+            7zip e2fsprogs fdisk fuse2fs fuse3 gcc-multilib libsystemd-dev lxc-utils \
             python3 qemu-utils rsync squashfs-tools uidmap
           df -h "$SFOS_WORK" "$GITHUB_WORKSPACE"
           if (( $(available_bytes "$SFOS_WORK") < minimum_bytes )); then

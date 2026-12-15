@@ -1,0 +1,13 @@
+#!/bin/bash
+# Keep collecting host logs even if the container failed to start.
+if (( EUID != 0 )); then exec sudo /usr/local/bin/sfos-log; fi
+uname -r
+cat /run/sailfish-graphics/{mode,reason}
+machinectl show sailfish -p State -p Leader
+journalctl -b -u sailfish-live.service --no-pager -n 20 -o cat
+tail -n 8 /var/log/sailfish-weston.log
+journalctl -M sailfish -b --no-pager -o cat | grep -Ei 'lipstick|qml|fatal|segfault|failed|compositor' | tail -n 24
+systemctl is-active NetworkManager wpa_supplicant sfos-wifi.socket
+nmcli -f DEVICE,TYPE,STATE device status
+nmcli radio wifi
+journalctl -k -b --no-pager -o cat | grep -Ei 'mwifiex|wlan|cfg80211|iwlwifi' | tail -n 15

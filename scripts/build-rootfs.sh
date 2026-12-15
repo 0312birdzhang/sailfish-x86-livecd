@@ -49,6 +49,7 @@ fi
 rsync -a "$source_directory/overlay/sailfish/" "$sailfish_root/"
 python3 "$source_directory/scripts/configure-developer-page.py" "$sailfish_root"
 python3 "$source_directory/scripts/configure-home-hint.py" "$sailfish_root"
+bash "$source_directory/scripts/build-wifi.sh" "$sailfish_root"
 mkdir -p "$sailfish_root/usr/lib/sailfish-live"
 gcc -m32 -shared -fPIC -nostdlib -Wall -Wextra -Werror \
     "$source_directory/src/wayland-parent.c" \
@@ -102,6 +103,7 @@ for flavor in generic surface; do
 done
 cp "$source_directory/boot/grub.cfg" "$image_directory/boot/grub/grub.cfg"
 
+bash "$source_directory/scripts/check-live-root.sh" "$ubuntu_root"
 mksquashfs "$ubuntu_root" "$image_directory/casper/filesystem.squashfs.partial" \
     -noappend -comp zstd -Xcompression-level 15 -processors 4 -wildcards \
     -e var/cache/apt/archives var/lib/apt/lists tmp/* var/log/* \

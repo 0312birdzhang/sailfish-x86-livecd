@@ -65,7 +65,7 @@ configure_target() {
         "$target/usr/share/initramfs-tools/scripts/casper-bottom/90-sailfish-persistence" \
         "$target/etc/systemd/system/multi-user.target.wants/sailfish-install.service" \
         "$target/etc/systemd/system/sailfish-install.service" "$target/usr/local/sbin/sailfish-install"
-    printf 'Sailfish OS on Ubuntu - host login: sfadmin\n' > "$target/etc/issue"
+    printf 'Sailfish OS on Ubuntu - installed host login: sfadmin\nKernel: \\r    Return to graphics: Ctrl+Alt+F7\n\n' > "$target/etc/issue"
     chroot "$target" useradd -m -s /bin/bash -G sudo sfadmin
     printf 'sfadmin:ubuntu\n' | chroot "$target" chpasswd
     mount --bind /dev "$rootfs/dev"

@@ -2,8 +2,8 @@
 Description=Sailfish OS graphical session
 ConditionKernelCommandLine=!sfos.install
 RequiresMountsFor=/opt/sailfish/rootfs/home
-After=systemd-user-sessions.service systemd-networkd.service systemd-resolved.service sailfish-dns.service
-Wants=systemd-networkd.service systemd-resolved.service sailfish-dns.path
+After=systemd-user-sessions.service systemd-networkd.service systemd-resolved.service sailfish-dns.service sfos-wifi.socket
+Wants=systemd-networkd.service systemd-resolved.service sailfish-dns.path sfos-wifi.socket
 Requires=sailfish-dns.service
 Conflicts=getty@tty7.service
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-镜像以 64 位 Ubuntu Base 24.04.5 为宿主，在容器中运行 32 位 Sailfish OS 5.2.0.22（i486）。ISO 文件名和 GitHub Actions 产物名称中的 `amd64` 指的是 Ubuntu 宿主的架构。Sailfish 根文件系统来自官方 5.1.0.11 SDK 模拟器，并通过官方 5.2.0.22 软件源升级。锁屏与桌面默认横屏。常规启动尝试 GPU 渲染；显卡或缓冲共享检查失败时自动使用软件渲染，basic graphics 模式强制使用软件渲染。
+镜像以 64 位 Ubuntu Base 24.04.5 为宿主，在容器中运行 32 位 Sailfish OS 5.2.0.22（i486）。ISO 文件名和 GitHub Actions 产物名称中的 `amd64` 指的是 Ubuntu 宿主的架构。Sailfish 根文件系统来自官方 5.1.0.11 SDK 模拟器，并通过官方 5.2.0.22 软件源升级。Silica 默认使用平板布局（Screen.Large），锁屏与桌面默认横屏。常规启动尝试 GPU 渲染；显卡或缓冲共享检查失败时自动使用软件渲染，basic graphics 模式强制使用软件渲染。
 
 ## 构成
 
@@ -15,14 +15,16 @@
 - `src/wayland-parent.c` 处理 Lipstick 服务端与客户端共用 `WAYLAND_DISPLAY` 的兼容问题，也支持 GLVND 延迟加载的 Wayland 客户端。启动脚本通过 `sg` 保留 Lipstick 的 privileged 组身份。
 - 容器接入 `/dev/dri`，Sailfish 硬件组号与 Ubuntu 对齐，图形库缓存让应用预加载器与普通应用加载同一套 Mesa。
 - Ubuntu NetworkManager 管理物理网络，Sailfish ConnMan 通过虚拟以太网自动连接。systemd.path 将上游 DNS 同步到 root 拥有的副本，供 Sailfish 和应用沙箱读取。
-- 容器有线接口在 ConnMan 启动前命名为 `wlan0`，通过有线 DHCP 获取地址，开发者设置读取该接口的实际 IPv4 地址。
+- 容器有线接口在 ConnMan 启动前命名为 `wlan0`，通过有线 DHCP 获取地址，开发者设置显示 Ubuntu 宿主的 IPv4 地址。
 - systemd-networkd 管理独立网桥 `sfos0` 的自动地址池、DHCP 和 NAT，容器重连期间保留网关地址。
 
 ## 使用 GitHub Actions 打包
 
 1. 在仓库中打开 [Actions → Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml)。
 2. 点击 **Run workflow**，选择要打包的分支，然后确认运行。
-3. 构建成功后，打开对应的运行记录，在 **Artifacts** 中下载 **sailfish-live-amd64**。压缩包包含可启动的 ISO、16 GiB VMware 持久化磁盘、校验文件和构建清单，最长保留 7 天。
+3. 构建成功后，打开对应的运行记录，在 **Artifacts** 中下载 **sailfish-live-amd64**。压缩包包含可启动的 ISO、16 GiB VMware 持久化磁盘、校验文件和构建清单，最长保留 30 天。
+
+推送任意 Git 标签后，工作流会将 Zstandard 压缩的 ISO 和 `SHA256SUMS` 发布到 [Releases](https://github.com/0312birdzhang/sailfish-x86-livecd/releases)。手动运行只上传 Actions 产物。请将压缩包和校验文件下载到空目录。若压缩包达到 2 GiB，请下载全部分卷，先用 `cat *.iso.zst.part* > sailfish-live-5.2.0.22-amd64.iso.zst` 合并。运行 `unzstd *.iso.zst` 解压，再用 `sha256sum -c SHA256SUMS` 校验 ISO。
 
 解压后，在解压目录中校验 ISO 和持久化磁盘：
 
@@ -134,17 +136,18 @@ python3 scripts/test-persistence-vm.py \
 
 Sailfish SSH 默认关闭，可在开发者设置中启用远程登录。
 
-在“设置 → 开发者模式”开启“允许远程连接”并设置登录密码后，通过 Ubuntu
-宿主的 IP 和端口 2222 连接 Sailfish：
+在“设置 → 开发者模式”开启“允许远程连接”并设置登录密码后，使用页面显示的 Ubuntu
+IPv4 地址和默认端口 22 连接 Sailfish：
 
 ```bash
-ssh -p 2222 defaultuser@你的Ubuntu宿主IP
+ssh defaultuser@你的Ubuntu宿主IP
 ```
 
 宿主 socket 将连接转发到 Sailfish 容器的端口 22。关闭远程连接开关后，Sailfish
 停止 SSH 服务。图形用户加入 `sailfish-system` 组，允许设置页调用密码管理服务；
 SSH 使用该服务管理的原生配置。
 
+Ubuntu 自身的 SSH 使用端口 2222，默认关闭。安装后先用 `passwd` 修改 sfadmin 的默认密码，再执行 `sudo systemctl enable --now ssh.socket` 开启。连接命令为 `ssh -p 2222 sfadmin@你的Ubuntu宿主IP`。
 可以通过 `Ctrl+Alt+F2` 进入 Ubuntu 控制台，使用 NetworkManager 配置无线网络。
 
 ```bash

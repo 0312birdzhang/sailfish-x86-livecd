@@ -2,6 +2,8 @@ name: Build Sailfish LiveCD
 
 on:
   workflow_dispatch:
+  push:
+    tags: ['**']
 
 permissions:
   contents: read
@@ -93,6 +95,7 @@ jobs:
           sha256sum -c SHA256SUMS sailfish-persistence-16G.vmdk.sha256
 
       - name: Upload the LiveCD package
+        id: package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sailfish-live-amd64
@@ -109,7 +112,12 @@ jobs:
             dist/graphics-sdk-packages.tsv
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 30
+
+      - name: Link the build artifact
+        env:
+          PACKAGE_URL: ${{ steps.package.outputs.artifact-url }}
+        run: echo "[Download sailfish-live-amd64]($PACKAGE_URL)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload build logs on failure
         if: failure()
@@ -119,3 +127,43 @@ jobs:
           path: ${{ env.SFOS_WORK }}/logs/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the verified LiveCD package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: sailfish-live-amd64
+
+      - name: Compress and publish ISO and checksum to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS
+          images=(sailfish-live-*-amd64.iso)
+          [[ ${#images[@]} == 1 && -s ${images[0]} ]]
+          iso=${images[0]}
+          archive="$iso.zst"
+          zstd -T0 -10 "$iso" -o "$archive"
+          zstd -dc "$archive" | cmp - "$iso"
+          notes="Extract with \`unzstd $archive\` and verify the ISO with \`sha256sum -c SHA256SUMS\`."
+          # Each release asset must be smaller than 2 GiB.
+          if (( $(stat -c %s "$archive") >= 2147483648 )); then
+            split -b 1900M -d "$archive" "$archive.part"
+            assets=("$archive".part* SHA256SUMS)
+            notes="Download all parts and run \`cat $archive.part* > $archive\` first. $notes"
+          else
+            assets=("$archive" SHA256SUMS)
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --generate-notes --notes "$notes"
+          fi

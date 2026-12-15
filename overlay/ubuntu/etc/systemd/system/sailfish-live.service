@@ -10,6 +10,7 @@ Conflicts=getty@tty7.service
 [Service]
 Type=simple
 Environment=HOME=/root
+ExecStartPre=/etc/NetworkManager/dispatcher.d/90-sailfish-ip
 ExecStart=/usr/bin/xinit /usr/local/bin/sailfish-session -- /usr/bin/Xorg :0 vt7 -nolisten tcp -keeptty
 ExecStop=-/usr/bin/machinectl terminate sailfish
 Restart=always

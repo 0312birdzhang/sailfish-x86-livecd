@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit Ubuntu Base 24.04.5. The `amd64` suffix on the ISO and GitHub Actions artifact refers to the Ubuntu host. The Sailfish root filesystem starts from the official Sailfish SDK 5.1.0.11 emulator image and is upgraded using the official 5.2.0.22 repositories. The lock screen and home screen default to landscape. Normal boot tries GPU rendering and falls back to software rendering if the GPU or buffer sharing checks fail. The basic graphics boot option always uses software rendering.
+This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit Ubuntu Base 24.04.5. The `amd64` suffix on the ISO and GitHub Actions artifact refers to the Ubuntu host. The Sailfish root filesystem starts from the official Sailfish SDK 5.1.0.11 emulator image and is upgraded using the official 5.2.0.22 repositories. Silica defaults to the tablet layout (Screen.Large). The lock screen and home screen default to landscape. Normal boot tries GPU rendering and falls back to software rendering if the GPU or buffer sharing checks fail. The basic graphics boot option always uses software rendering.
 
 ## How it works
 
@@ -14,14 +14,16 @@ This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit
 - [`src/wayland-parent.c`](src/wayland-parent.c) handles Lipstick's use of `WAYLAND_DISPLAY` as both a server and a client, including Wayland clients loaded on demand by GLVND. The launcher uses `sg` to preserve Lipstick's `privileged` group membership.
 - The container can access `/dev/dri`, and its hardware group IDs match the Ubuntu host's. The graphics library cache lets the app preloader and regular apps load the same Mesa build.
 - Ubuntu's NetworkManager manages physical network connections. Sailfish ConnMan connects automatically over virtual Ethernet. A systemd path unit syncs upstream DNS settings to a root-owned copy that Sailfish and sandboxed apps can read.
-- The container's Ethernet interface is named `wlan0` before ConnMan starts. It gets an address over wired DHCP, and the developer settings show its actual IPv4 address.
+- The container's Ethernet interface is named `wlan0` before ConnMan starts. It gets an address over wired DHCP, and Developer mode displays the Ubuntu host’s IPv4 address.
 - systemd-networkd manages the address pool, DHCP, and NAT for the dedicated `sfos0` bridge. The gateway address stays the same when the container reconnects.
 
 ## Build with GitHub Actions
 
 1. Open [Actions → Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml) in this repository.
 2. Select **Run workflow**, choose the branch to build, and confirm.
-3. When the run succeeds, open it and download **sailfish-live-amd64** from **Artifacts**. The archive contains the bootable ISO, a 16 GiB VMware persistence disk, checksums, and build manifests. Artifacts are kept for up to 7 days.
+3. When the run succeeds, open it and download **sailfish-live-amd64** from **Artifacts**. The archive contains the bootable ISO, a 16 GiB VMware persistence disk, checksums, and build manifests. Artifacts are kept for up to 30 days.
+
+Pushing any Git tag publishes a Zstandard-compressed ISO and `SHA256SUMS` to [Releases](https://github.com/0312birdzhang/sailfish-x86-livecd/releases). Manual runs only upload the Actions artifact. Download both files into an empty directory. If the compressed file reaches 2 GiB, download all parts and join them with `cat *.iso.zst.part* > sailfish-live-5.2.0.22-amd64.iso.zst` first. Run `unzstd *.iso.zst` and verify the extracted ISO with `sha256sum -c SHA256SUMS`.
 
 After extracting the archive, verify the ISO and persistence disk from the extracted directory:
 
@@ -108,13 +110,15 @@ On older images, press `e` in GRUB, append `persistent` to the `linux` line, the
 
 In live sessions only, the Ubuntu console user `live` can run `sudo` without a password and the Sailfish user `defaultuser` has the default password `live`.
 
-SSH access to Sailfish is off by default. In **Settings → Developer mode**, enable remote connections and set the login password. Connect to the Ubuntu host's IP address on port 2222:
+SSH access to Sailfish is off by default. In **Settings → Developer mode**, enable remote connections and set the login password. Connect to the Ubuntu IPv4 address shown on that page using port 22.
 
 ```bash
-ssh -p 2222 defaultuser@<ubuntu-host-ip>
+ssh defaultuser@<ubuntu-host-ip>
 ```
 
 Replace `<ubuntu-host-ip>` with the host's actual IP address. The host socket forwards connections to port 22 in the container. Disabling remote connections stops the Sailfish SSH service. The graphical user belongs to the `sailfish-system` group so the settings app can use Sailfish's native password service, which manages the SSH configuration.
+
+Ubuntu SSH uses port 2222 and is disabled by default. After installation, change the default sfadmin password with `passwd` before running `sudo systemctl enable --now ssh.socket`. Connect with `ssh -p 2222 sfadmin@<ubuntu-host-ip>`.
 
 Press `Ctrl+Alt+F2` to switch to the Ubuntu console and configure Wi-Fi with NetworkManager:
 

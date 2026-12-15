@@ -2,7 +2,7 @@
 Description=Sailfish SSH forwarding socket
 
 [Socket]
-ListenStream=2222
+ListenStream=22
 NoDelay=true
 
 [Install]

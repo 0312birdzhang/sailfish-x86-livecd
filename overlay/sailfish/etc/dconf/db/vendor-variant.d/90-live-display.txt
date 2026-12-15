@@ -3,3 +3,6 @@ orientationLock='landscape'
 
 [desktop/lipstick-jolla-home]
 allow_homescreen_rotation=true
+
+[desktop/sailfish/silica]
+size_category='large'

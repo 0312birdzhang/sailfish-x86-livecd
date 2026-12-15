@@ -9,9 +9,14 @@ apt-get install -y --no-install-recommends \
     dbus xserver-xorg-core xserver-xorg-input-libinput \
     xserver-xorg-video-fbdev xserver-xorg-video-vesa \
     xinit xauth x11-xserver-utils xterm mesa-utils libgl1-mesa-dri \
-    network-manager nftables pulseaudio alsa-utils sudo \
+    network-manager openssh-server nftables pulseaudio alsa-utils sudo \
     squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub2-common fdisk e2fsprogs \
     mtools dosfstools curl ca-certificates weston zstd
+
+# Keep host access opt-in and generate unique keys on first use.
+systemctl disable ssh.service ssh.socket
+rm -f /etc/ssh/ssh_host_*_key{,.pub}
+chmod 0755 /etc/NetworkManager/dispatcher.d/90-sailfish-ip
 
 install -m 0644 /tmp/casper-live.conf /etc/casper.conf
 

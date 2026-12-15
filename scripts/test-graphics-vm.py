@@ -267,7 +267,7 @@ def main():
                 'SSH_ASKPASS=/tmp/sfos-ssh-askpass SSH_ASKPASS_REQUIRE=force DISPLAY=sfos-test '
                 '/bin/sh -c ' + shlex.quote(
                     'gateway=$(ip -4 route show default | awk \'{print $3; exit}\'); '
-                    'setsid ssh -T -p 2222 -o PreferredAuthentications=password -o PubkeyAuthentication=no '
+                    'setsid ssh -T -p 22 -o PreferredAuthentications=password -o PubkeyAuthentication=no '
                     '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/tmp/sfos-ssh-known-hosts '
                     '-o ConnectTimeout=60 defaultuser@"$gateway" echo SFOS_SSH_LOGIN_OK'), timeout=120)
             if 'SFOS_SSH_LOGIN_OK' not in output:
@@ -280,7 +280,7 @@ def main():
                 time.sleep(1)
             if 'boolean false' not in output:
                 raise RuntimeError('Developer settings could not disable SSH')
-            print('Developer SSH enable, password login through port 2222, and disable verified', flush=True)
+            print('Developer SSH enable, password login through port 22, and disable verified', flush=True)
         (directory / 'result.json').write_text(json.dumps({'graphics': args.graphics, 'passed': True}, indent=2) + '\n')
         print('VM graphics checks passed:', args.graphics, flush=True)
     finally:

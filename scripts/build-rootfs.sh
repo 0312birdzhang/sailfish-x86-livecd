@@ -48,6 +48,7 @@ fi
 
 rsync -a "$source_directory/overlay/sailfish/" "$sailfish_root/"
 python3 "$source_directory/scripts/configure-developer-page.py" "$sailfish_root"
+python3 "$source_directory/scripts/configure-home-hint.py" "$sailfish_root"
 mkdir -p "$sailfish_root/usr/lib/sailfish-live"
 gcc -m32 -shared -fPIC -nostdlib -Wall -Wextra -Werror \
     "$source_directory/src/wayland-parent.c" \

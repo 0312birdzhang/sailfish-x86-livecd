@@ -65,6 +65,22 @@ def sailfish():
     return {"filename": filename, "sha256": digest, "url": url}
 
 
+def surface_touch():
+    base = "https://pkg.surfacelinux.com/debian/pool/main/"
+    packages = {
+        "l/linux-upstream/linux-image-7.3.6-1-surface_7.3.6-1_amd64.deb":
+            "a5c110196db8a363a4843cac464d2ed6d3f37ed23fb5c3d6f7687a1a7e7049da",
+        "i/iptsd/iptsd_3.1.1-1_amd64.deb":
+            "51d1049b9a56e651fc9b3ca0f4c1cd5bc75c5194df636cf366a121cf2c8bbfe4",
+    }
+    inputs = []
+    for path, digest in packages.items():
+        filename = "iptsd.deb" if path.startswith("i/") else "surface-kernel.deb"
+        download(base + path, DOWNLOADS / filename, digest)
+        inputs.append({"filename": filename, "sha256": digest, "url": base + path})
+    return inputs
+
+
 def weston_compatibility():
     base = "https://archive.ubuntu.com/ubuntu/pool/universe/w/weston/"
     packages = [
@@ -110,6 +126,7 @@ def main():
         weston_task = pool.submit(weston_compatibility)
         package_manager_task = pool.submit(sailfish_package_manager)
         chum_task = pool.submit(chum_gui)
+        touch_task = pool.submit(surface_touch)
         inputs = {
             "sailfish_release": RELEASE,
             "sailfish_seed_release": SDK_SEED_RELEASE,
@@ -118,6 +135,7 @@ def main():
             "weston_compatibility": weston_task.result(),
             "sailfish_package_manager": package_manager_task.result(),
             "chum_gui": chum_task.result(),
+            "surface_touch": touch_task.result(),
         }
     (DOWNLOADS / "inputs.json").write_text(json.dumps(inputs, indent=2) + "\n")
     print(json.dumps(inputs, indent=2), flush=True)

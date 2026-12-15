@@ -62,6 +62,8 @@ cp /etc/resolv.conf "$ubuntu_root/etc/resolv.conf"
 printf '#!/bin/sh\nexit 101\n' > "$ubuntu_root/usr/sbin/policy-rc.d"
 chmod 0755 "$ubuntu_root/usr/sbin/policy-rc.d"
 cp "$source_directory/scripts/configure-ubuntu.sh" "$ubuntu_root/tmp/configure-live.sh"
+cp "$source_directory/boot/grub.cfg" "$ubuntu_root/tmp/live-grub.cfg"
+cp "$work_directory/downloads/surface-kernel.deb" "$work_directory/downloads/iptsd.deb" "$ubuntu_root/tmp/"
 unshare --mount bash "$source_directory/scripts/in-namespace.sh" "$ubuntu_root" \
     /bin/bash /tmp/configure-live.sh
 rm -f "$ubuntu_root/tmp/configure-live.sh" "$ubuntu_root/tmp/casper-live.conf"
@@ -89,8 +91,15 @@ rm -f "$sailfish_root/tmp/configure-live.sh"
 mkdir -p "$ubuntu_root/opt/sailfish/rootfs"
 rsync -aHAX --delete --numeric-ids "$sailfish_root/" "$ubuntu_root/opt/sailfish/rootfs/"
 mkdir -p "$image_directory"/{casper,boot/grub} "$source_directory/dist"
-cp -L "$ubuntu_root/boot/vmlinuz" "$image_directory/casper/vmlinuz"
-cp -L "$ubuntu_root/boot/initrd.img" "$image_directory/casper/initrd"
+# Kernel postinst symlinks depend on package installation order.
+for flavor in generic surface; do
+    kernel=$(printf '%s\n' "$ubuntu_root"/boot/vmlinuz-*-"$flavor" | sort -V | tail -1)
+    version=${kernel##*/vmlinuz-}
+    suffix=
+    if [[ $flavor == surface ]]; then suffix=-surface; fi
+    cp "$kernel" "$image_directory/casper/vmlinuz$suffix"
+    cp "$ubuntu_root/boot/initrd.img-$version" "$image_directory/casper/initrd$suffix"
+done
 cp "$source_directory/boot/grub.cfg" "$image_directory/boot/grub/grub.cfg"
 
 mksquashfs "$ubuntu_root" "$image_directory/casper/filesystem.squashfs.partial" \

@@ -79,6 +79,10 @@ GRUB_DISTRIBUTOR="Sailfish OS"
 GRUB_CMDLINE_LINUX="systemd.unified_cgroup_hierarchy=0"
 GRUB_DISABLE_OS_PROBER=true
 EOF
+    # Follow the Live kernel flavor across updates, keeping both in Advanced options.
+    local flavor=generic
+    if [[ $(uname -r) == *-surface ]]; then flavor=surface; fi
+    printf 'GRUB_TOP_LEVEL=$(ls -1v /boot/vmlinuz-*-%s | tail -1)\n' "$flavor" >> "$target/etc/default/grub"
     chroot "$target" dpkg --no-triggers --purge casper
     chroot "$target" dpkg --configure -a
     chroot "$target" update-initramfs -u -k all

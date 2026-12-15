@@ -59,6 +59,12 @@ Click and drag sideways to unlock the screen. Drag up from the bottom to open th
 
 On QEMU with TCG, graphics initialization can take a while. If the display goes idle, move the mouse to wake it.
 
+### Touchscreens
+
+Live and installer boots select the kernel by SMBIOS product name. Surface devices use [linux-surface](https://github.com/linux-surface/linux-surface) and [iptsd](https://github.com/linux-surface/iptsd), started on demand by udev. Other devices use Ubuntu 24.04's generic kernel, firmware and libinput. The installed system keeps the selected kernel flavor by default. Both remain available in GRUB's advanced options. The image pins the Surface kernel and iptsd and does not add a third-party update repository.
+
+Try Live first. From the host console (Ctrl+Alt+F2), check `uname -r` for the expected kernel (`-surface` on Surface Pro 5). Use `sudo libinput list-devices` and `sudo evtest` to check host input before testing swipes and multitouch in Sailfish.
+
 ## Install to disk
 
 **Installation erases all partitions on the selected disk, including any existing Sailfish user data.** Back up your data and use a disk of at least 10 GB (10,000,000,000 bytes, about 9.31 GiB).

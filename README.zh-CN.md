@@ -65,6 +65,12 @@ Mesa 编译依赖在 `SFOS_WORK/build/graphics-sdk` 中安装，包含 amd64 和
 启动菜单默认进入 `persistent` 模式，并提供持久化/临时会话各自的 basic graphics
 选项。basic graphics 携带 `nomodeset`，临时会话携带 `nopersistent`。
 
+### 触摸屏
+
+Live 和安装程序根据 SMBIOS 产品名选择内核。Surface 系列使用 [linux-surface](https://github.com/linux-surface/linux-surface) 内核和由 udev 按需启动的 [iptsd](https://github.com/linux-surface/iptsd)。其他设备沿用 Ubuntu 24.04 通用内核、固件和 libinput。安装后默认沿用安装时的内核系列，可在 GRUB 高级选项中切换。镜像固定了 Surface 内核和 iptsd 的版本，未添加第三方更新源。
+
+建议先用 Live 测试。按 Ctrl+Alt+F2 进入宿主控制台，用 `uname -r` 确认内核，运行 `sudo libinput list-devices` 和 `sudo evtest` 检查触摸事件。Surface Pro 5 的内核版本应以 `-surface` 结尾。宿主能收到触摸事件后，还需在 Sailfish 中验证滑动和多指手势。
+
 ## 安装到硬盘
 
 **整盘安装会删除目标盘上的全部分区和数据，包括已有的 Sailfish 用户数据。** 请先备份，准备至少 10 GB（100 亿字节，约 9.31 GiB） 的目标盘。可以先用 Live 模式检查显卡、键盘和网络。

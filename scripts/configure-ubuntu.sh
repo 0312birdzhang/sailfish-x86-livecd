@@ -11,7 +11,9 @@ apt-get install -y --no-install-recommends \
     xinit xauth x11-xserver-utils xterm mesa-utils libgl1-mesa-dri \
     network-manager openssh-server nftables pulseaudio alsa-utils sudo \
     squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub2-common fdisk e2fsprogs \
-    mtools dosfstools curl ca-certificates weston zstd
+    mtools dosfstools curl ca-certificates weston zstd \
+    libinput-tools evtest /tmp/surface-kernel.deb /tmp/iptsd.deb
+rm /tmp/surface-kernel.deb /tmp/iptsd.deb
 
 # Keep host access opt-in and generate unique keys on first use.
 systemctl disable ssh.service ssh.socket
@@ -44,6 +46,20 @@ printf 'Sailfish OS Live on Ubuntu Base\nLocal console user: live\nSailfish user
 
 dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' > /etc/ubuntu-live-packages.tsv
 update-initramfs -u -k all
+grub-script-check /tmp/live-grub.cfg
+test -s /usr/lib/udev/rules.d/50-iptsd.rules
+test -s /usr/lib/systemd/system/iptsd@.service
+for flavor in generic surface; do
+    kernel=$(printf '%s\n' /boot/vmlinuz-*-"$flavor" | sort -V | tail -1)
+    version=${kernel#/boot/vmlinuz-}
+    for driver in hid_multitouch i2c_hid_acpi usbhid; do
+        modinfo -k "$version" "$driver" >/dev/null
+    done
+    if [[ $flavor == surface ]]; then
+        modinfo -k "$version" ipts >/dev/null
+        grep -qx CONFIG_IA32_EMULATION=y "/boot/config-$version"
+    fi
+done
 rm -f /usr/sbin/policy-rc.d /etc/machine-id /var/lib/dbus/machine-id
 touch /etc/machine-id
 rm -f /etc/resolv.conf

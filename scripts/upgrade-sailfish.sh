@@ -2,10 +2,11 @@
 set -eu
 release=$1
 . /etc/os-release
-if [ "$VERSION_ID" = "$release" ]; then exit 0; fi
-rpm -Uvh --replacepkgs /tmp/sailfish-package-manager/*.rpm
-ssu re "$release"
-ssu ur
+if [ "$VERSION_ID" != "$release" ]; then
+    rpm -Uvh --replacepkgs /tmp/sailfish-package-manager/*.rpm
+    ssu re "$release"
+    ssu ur
+fi
 
 # The SSU plugin asks D-Bus for credentials for adaptation0. The emulator
 # packages are also published on the release server without authentication.
@@ -28,7 +29,7 @@ history_lines=0
 if [ -f "$history" ]; then
     history_lines=$(wc -l < "$history")
 fi
-if build_zypper dup --no-recommends --allow-vendor-change; then
+if [ "$VERSION_ID" = "$release" ] || build_zypper dup --no-recommends --allow-vendor-change; then
     :
 else
     status=$?
@@ -62,5 +63,8 @@ fi
 build_zypper install --force --no-recommends -- gnu-bash "$@"
 if [ -x /usr/bin/bash ]; then ln -sfn ../usr/bin/bash /bin/bash; fi
 /bin/bash -c 'test -n "$BASH_VERSION"'
+# The SDK upgrade alone does not install the settings page patched by the LiveCD.
+build_zypper install --no-recommends jolla-developer-mode
+test -s /usr/share/jolla-settings/pages/developermode/developermode.qml
 . /etc/os-release
 test "$VERSION_ID" = "$release"

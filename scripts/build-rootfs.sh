@@ -30,6 +30,10 @@ if [[ ! -f "$work_directory/build/sailfish-root-$release_version.complete" ]]; t
     rsync -aHAX --numeric-ids --exclude=/dev/ \
         "$work_directory/build/emulator/mounted/" "$sailfish_root/"
     fusermount -u "$work_directory/build/emulator/mounted"
+fi
+
+if [[ ! -f "$work_directory/build/sailfish-root-$release_version.complete" ||
+      ! -s "$sailfish_root/usr/share/jolla-settings/pages/developermode/developermode.qml" ]]; then
     cp "$source_directory/scripts/upgrade-sailfish.sh" "$sailfish_root/tmp/upgrade-sailfish.sh"
     mkdir -p "$sailfish_root/tmp/sailfish-package-manager"
     cp "$work_directory/downloads/sailfish-package-manager/$release_version/"*.rpm \

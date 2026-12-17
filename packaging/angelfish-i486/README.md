@@ -6,16 +6,15 @@ The five RPMs are published as assets of the matching GitHub release. The releas
 
 ## Installation
 
-Download all five RPMs from the release, then install them as root:
+Download all five RPMs from the release. Ensure the Sailfish Chum i486 browser repository is enabled so zypper can resolve the Qt and KDE dependencies, then install the browser stack and compatibility libraries as root:
 
-    rpm -U --replacepkgs \
-      qt-runner-0.4.6-1.9.1.bso.i486.rpm \
-      opt-qt5-qtwebengine-5.15.17-1.2406161718.i486.rpm \
-      icu70-compat-73.2-2.local.i486.rpm \
-      libvpx9-compat-1.14.0-1.local.i486.rpm \
-      angelfish-23.04.3+git1-1.3.2.bso.i486.rpm
+    zypper install ./angelfish-23.04.3+git1-1.3.2.bso.i486.rpm \
+      ./opt-qt5-qtwebengine.i486.rpm \
+      ./qt-runner-0.4.6-1.9.1.bso.i486.rpm
+    rpm -U --replacepkgs ./icu70-compat-73.2-2.local.i486.rpm \
+      ./libvpx9-compat-1.14.0-1.local.i486.rpm
 
-The Qt and KDE dependencies are provided by the Sailfish Chum i486 repositories. Use the tested HTTP proxy when downloading from the emulator network: `http://192.168.2.209:7890`.
+The RPMs are i486 builds. Configure your own HTTP proxy for downloading if your network requires one.
 
 ## Sailfish launcher
 

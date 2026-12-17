@@ -1,0 +1,51 @@
+#!/usr/bin/pulseaudio -nF
+#
+# This startup script is used only if PulseAudio is started per-user.
+
+.nofail
+
+load-module module-meego-parameters cache=1 directory=/var/lib/nemo-pulseaudio-parameters use_voice=false
+load-module module-stream-restore-nemo restore_device=no restore_volume=yes restore_muted=no route_table=/etc/pulse/x-maemo-route.table fallback_table=/etc/pulse/x-maemo-stream-restore.table use_voice=false sink_volume_table=/etc/pulse/x-maemo-sink-volume.table
+load-module module-match table=/etc/pulse/x-maemo-match.table key=application.name
+load-module module-augment-properties
+load-module module-null-sink sink_name=sink.null rate=48000
+
+# The patched RT5645 SST machine driver loads before HDMI LPE on GPD Pocket 1,
+# so the internal speaker is ALSA card 0. HDMI LPE is card 1.
+load-module module-alsa-card device_id=0 card_name=card.emulator sink_name=sink.emulator source_name=source.emulator rate=48000 use_ucm=yes
+
+load-module module-bluetooth-discover
+load-module module-combine-sink sink_name=sink.primaryandbluez resample_method=trivial rate=48000 channels=2
+load-module module-meego-mainvolume virtual_stream=true
+load-module module-policy-enforcement
+load-module module-role-ducking trigger_roles=alarm,notification,warning ducking_roles=x-maemo volume=-200dB
+
+.ifexists module-esound-protocol-unix.so
+load-module module-esound-protocol-unix
+.endif
+load-module module-native-protocol-unix
+
+.ifexists module-gconf.so
+.nofail
+load-module module-gconf
+.fail
+.endif
+
+load-module module-always-sink
+load-module module-intended-roles
+load-module module-suspend-on-idle timeout=1
+
+.ifexists module-console-kit.so
+load-module module-console-kit
+.endif
+.ifexists module-systemd-login.so
+load-module module-systemd-login
+.endif
+
+.ifexists module-dbus-protocol.so
+load-module module-dbus-protocol
+.endif
+
+load-module module-rescue-streams sink_name=sink.null
+set-default-sink sink.emulator
+set-default-source source.emulator

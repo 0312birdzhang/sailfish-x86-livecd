@@ -15,6 +15,43 @@ export XDG_RUNTIME_DIR=/run/sfos-host
 install -d -m 0700 "$XDG_RUNTIME_DIR"
 rm -f "$XDG_RUNTIME_DIR/wayland-0" "$XDG_RUNTIME_DIR/wayland-0.lock"
 xset s off -dpms
+
+apply_audio_fix() {
+    local card_path device try
+
+    for card_path in /proc/asound/card*/id; do
+        [[ -r "$card_path" ]] || continue
+        [[ "$(cat "$card_path" 2>/dev/null)" == chtrt5645 ]] || continue
+        device=${card_path%/id}
+        device=${device##*/}
+        device=${device#card}
+        for try in 1 2 3 4 5 6; do
+            bash /usr/local/share/gpd-pocket1/gpd-audio-fix.sh "$device" >/dev/null 2>&1 && return 0
+            sleep 3
+        done
+    done
+    return 0
+}
+( apply_audio_fix ) >/dev/null 2>&1 &
+
+rotate_portrait_outputs() {
+    local output geometry dimensions width height
+    while read -r output geometry; do
+        [[ -n "$geometry" ]] || continue
+        dimensions=${geometry%%+*}
+        width=${dimensions%x*}
+        height=${dimensions#*x}
+        if (( width > 0 && height > width )); then
+            echo "Sailfish display: rotating $output (${width}x${height}) right"
+            xrandr --output "$output" --rotate right || true
+        fi
+    done < <(xrandr --query | awk '$2 == "connected" {
+        for (i = 3; i <= NF; i++)
+            if ($i ~ /^[0-9]+x[0-9]+\+/) { print $1, $i; break }
+    }')
+}
+rotate_portrait_outputs
+
 read -r screen_width screen_height < <(xrandr --current | awk '/^Screen 0:/ {gsub(",", "", $10); print $8, $10}')
 
 graphics_directory=/run/sailfish-graphics
@@ -93,6 +130,24 @@ chmod 0644 "$graphics_directory/95-live-graphics.conf"
 chmod 0666 "$XDG_RUNTIME_DIR/wayland-0"
 unset __EGL_VENDOR_LIBRARY_FILENAMES
 
+internal_audio_card=
+for card_id in /proc/asound/card*/id; do
+    [[ -r "$card_id" ]] || continue
+    [[ "$(cat "$card_id" 2>/dev/null)" == chtrt5645 ]] || continue
+    internal_audio_card=${card_id%/id}
+    internal_audio_card=${internal_audio_card##*/}
+    internal_audio_card=${internal_audio_card#card}
+    break
+done
+if [[ -z "$internal_audio_card" ]]; then
+    internal_audio_card=0
+fi
+pulse_config="$graphics_directory/gpd-pulseaudio.pa"
+sed "s/device_id=[0-9][0-9]*/device_id=$internal_audio_card/" \
+    /opt/sailfish/rootfs/etc/pulse/ia32_oracle_corporation_virtualbox_1.pa \
+    > "$pulse_config"
+chmod 0644 "$pulse_config"
+
 export SYSTEMD_NSPAWN_UNIFIED_HIERARCHY=0
 nspawn_arguments=(
     --directory=/opt/sailfish/rootfs --machine=sailfish
@@ -103,6 +158,7 @@ nspawn_arguments=(
     --bind-ro=/run/sailfish-dns:/run/host-resolve
     --bind-ro="$graphics_directory/95-live-graphics.conf:/var/lib/environment/compositor/95-live-graphics.conf"
     --bind-ro="$graphics_directory/95-live-graphics.conf:/var/lib/environment/nemo/95-live-graphics.conf"
+    --bind-ro="$pulse_config:/etc/pulse/ia32_oracle_corporation_virtualbox_1.pa"
 )
 if [[ -S /run/sfos-wifi/control ]]; then
     nspawn_arguments+=(--bind-ro=/run/sfos-wifi:/run/sfos-wifi)

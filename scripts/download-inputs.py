@@ -118,6 +118,33 @@ def chum_gui():
     return {"filename": filename, "sha256": digest, "url": url}
 
 
+def sailfish_apps():
+    packages = [
+        ("ffmpeg-tools-5.1.10+git1-1.14.1.jolla.i486.rpm", "549ea13a1bb415b7607b36afebcfddf85820e192eba29cd25517325e101bc6e3"),
+        ("mpris-qt5-1.0.6-1.4.10.jolla.i486.rpm", "4785ec75aedb5be179c574b69974d59e3cbed9bbdf3f87bcdc507cf866ee828a"),
+        ("mpris-qt5-qml-plugin-1.0.6-1.4.10.jolla.i486.rpm", "7ffd9983a27a81c71294874d0047bb99ab100b3e287da02e649ff939f2c35b9e"),
+    ]
+    directory = DOWNLOADS / "sailfish-apps"
+    directory.mkdir(parents=True, exist_ok=True)
+    inputs = []
+    for filename, digest in packages:
+        url = f"https://releases.jolla.com/releases/{RELEASE}/jolla/i486/oss/i486/{filename}"
+        download(url, directory / filename, digest)
+        inputs.append({"filename": str((directory / filename).relative_to(DOWNLOADS)), "sha256": digest, "url": url})
+    return inputs
+
+
+def opencode():
+    filename = "opencode-v2.5.1-linux-x86_64.xz"
+    url = (
+        "https://github.com/gmicroul/sailfish-x86-livecd/releases/download/"
+        "gpd-pocket1-assets-v1/" + filename
+    )
+    digest = "5379ec8a39dd3b4958203dc5d6a61ba11a8ed825840063bdcad6cae88cae3c1d"
+    download(url, DOWNLOADS / filename, digest)
+    return {"filename": filename, "sha256": digest, "url": url}
+
+
 def main():
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -127,6 +154,8 @@ def main():
         package_manager_task = pool.submit(sailfish_package_manager)
         chum_task = pool.submit(chum_gui)
         touch_task = pool.submit(surface_touch)
+        apps_task = pool.submit(sailfish_apps)
+        opencode_task = pool.submit(opencode)
         inputs = {
             "sailfish_release": RELEASE,
             "sailfish_seed_release": SDK_SEED_RELEASE,
@@ -136,6 +165,8 @@ def main():
             "sailfish_package_manager": package_manager_task.result(),
             "chum_gui": chum_task.result(),
             "surface_touch": touch_task.result(),
+            "sailfish_apps": apps_task.result(),
+            "opencode": opencode_task.result(),
         }
     (DOWNLOADS / "inputs.json").write_text(json.dumps(inputs, indent=2) + "\n")
     print(json.dumps(inputs, indent=2), flush=True)

@@ -47,8 +47,24 @@ if [[ ! -f "$work_directory/build/sailfish-root-$release_version.complete" ||
 fi
 
 rsync -a "$source_directory/overlay/sailfish/" "$sailfish_root/"
+opencode_asset=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["opencode"]["filename"])' \
+    "$work_directory/downloads/inputs.json")
+mkdir -p "$sailfish_root/usr/share/sailfish-live/defaultuser/.opencode/bin"
+python3 - "$work_directory/downloads/$opencode_asset" \
+    "$sailfish_root/usr/share/sailfish-live/defaultuser/.opencode/bin/opencode" <<'PY'
+import lzma
+import os
+import shutil
+import sys
+
+source, target = sys.argv[1:]
+with lzma.open(source, "rb") as input_file, open(target, "wb") as output_file:
+    shutil.copyfileobj(input_file, output_file)
+os.chmod(target, 0o755)
+PY
 python3 "$source_directory/scripts/configure-developer-page.py" "$sailfish_root"
 python3 "$source_directory/scripts/configure-home-hint.py" "$sailfish_root"
+python3 "$source_directory/scripts/configure-browser-background.py" "$sailfish_root"
 bash "$source_directory/scripts/build-wifi.sh" "$sailfish_root"
 mkdir -p "$sailfish_root/usr/lib/sailfish-live"
 gcc -m32 -shared -fPIC -nostdlib -Wall -Wextra -Werror \
@@ -77,6 +93,11 @@ ln -sfn /opt/weston9/usr/lib/x86_64-linux-gnu/libweston-9 \
 rsync -a "$work_directory/build/graphics/amd64/payload/" "$ubuntu_root/"
 rsync -a "$work_directory/build/graphics/i386/payload/" "$sailfish_root/"
 cp "$source_directory/scripts/configure-sailfish.sh" "$sailfish_root/tmp/configure-live.sh"
+(cd "$source_directory/packages/sailfish-i486" && sha256sum -c SHA256SUMS)
+mkdir -p "$sailfish_root/tmp/sailfish-live-apps"
+cp "$source_directory/packages/sailfish-i486/"*.rpm \
+    "$work_directory/downloads/sailfish-apps/"*.rpm \
+    "$sailfish_root/tmp/sailfish-live-apps/"
 chum_rpm=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["chum_gui"]["filename"])' "$work_directory/downloads/inputs.json")
 cp "$work_directory/downloads/$chum_rpm" "$sailfish_root/tmp/chum.rpm"
 cp "$source_directory/config/applications.menu" "$sailfish_root/tmp/applications.menu"
@@ -91,6 +112,10 @@ rm -f "$sailfish_root/tmp/configure-live.sh"
 
 mkdir -p "$ubuntu_root/opt/sailfish/rootfs"
 rsync -aHAX --delete --numeric-ids "$sailfish_root/" "$ubuntu_root/opt/sailfish/rootfs/"
+ubuntu_generic_kernel=$(basename "$(printf '%s\n' "$ubuntu_root"/lib/modules/*-generic | sort -V | tail -1)")
+install -D -m 0644 \
+    "$source_directory/kernel/gpd-pocket1/snd-soc-sst-cht-bsw-rt5645.ko.zst" \
+    "$ubuntu_root/usr/lib/modules/$ubuntu_generic_kernel/kernel/sound/soc/intel/boards/snd-soc-sst-cht-bsw-rt5645.ko.zst"
 mkdir -p "$image_directory"/{casper,boot/grub} "$source_directory/dist"
 # Kernel postinst symlinks depend on package installation order.
 for flavor in generic surface; do

@@ -18,7 +18,22 @@ fi
 /usr/lib/startup/create-home 100000
 /usr/lib/startup/hw-groups 100000
 
+install -d -o 100000 -g 100000 -m 0755 \
+    /home/defaultuser/.opencode /home/defaultuser/.opencode/bin
+install -o 100000 -g 100000 -m 0644 \
+    /usr/share/sailfish-live/defaultuser/.asoundrc \
+    /home/defaultuser/.asoundrc
+install -o 100000 -g 100000 -m 0755 \
+    /usr/share/sailfish-live/defaultuser/.opencode/bin/opencode \
+    /home/defaultuser/.opencode/bin/opencode
+install -o 100000 -g 100000 -m 0755 \
+    /usr/share/sailfish-live/defaultuser/.opencode/bin/opencode2 \
+    /home/defaultuser/.opencode/bin/opencode2
+rm -rf /usr/share/sailfish-live/defaultuser
+
 rpm -U --replacepkgs /tmp/chum.rpm
+rpm -Uvh --replacepkgs /tmp/sailfish-live-apps/*.rpm
+rm -rf /tmp/sailfish-live-apps
 # os-update-service still needs store-client-common.
 if rpm -q store-client >/dev/null; then
     rpm -e store-client

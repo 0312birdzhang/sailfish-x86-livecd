@@ -1,6 +1,6 @@
 # Sailfish OS x86 Live
 
-English | [简体中文](README.zh-CN.md)
+English | [ç®ä½ä¸­æ](README.zh-CN.md)
 
 This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit Ubuntu Base 24.04.5. The `amd64` suffix on the ISO and GitHub Actions artifact refers to the Ubuntu host. The Sailfish root filesystem starts from the official Sailfish SDK 5.1.0.11 emulator image and is upgraded using the official 5.2.0.22 repositories. Silica defaults to the tablet layout (Screen.Large). The lock screen and home screen default to landscape. Normal boot tries GPU rendering and falls back to software rendering if the GPU or buffer sharing checks fail. The basic graphics boot option always uses software rendering.
 
@@ -14,12 +14,12 @@ This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit
 - [`src/wayland-parent.c`](src/wayland-parent.c) handles Lipstick's use of `WAYLAND_DISPLAY` as both a server and a client, including Wayland clients loaded on demand by GLVND. The launcher uses `sg` to preserve Lipstick's `privileged` group membership.
 - The container can access `/dev/dri`, and its hardware group IDs match the Ubuntu host's. The graphics library cache lets the app preloader and regular apps load the same Mesa build.
 - Ubuntu's NetworkManager manages physical network connections. Sailfish ConnMan connects automatically over virtual Ethernet. A systemd path unit syncs upstream DNS settings to a root-owned copy that Sailfish and sandboxed apps can read.
-- The container's Ethernet interface is named `wlan0` before ConnMan starts. It gets an address over wired DHCP, and Developer mode displays the Ubuntu host’s IPv4 address.
+- The container's Ethernet interface is named `wlan0` before ConnMan starts. It gets an address over wired DHCP, and Developer mode displays the Ubuntu hostâs IPv4 address.
 - systemd-networkd manages the address pool, DHCP, and NAT for the dedicated `sfos0` bridge. The gateway address stays the same when the container reconnects.
 
 ## Build with GitHub Actions
 
-1. Open [Actions → Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml) in this repository.
+1. Open [Actions â Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml) in this repository.
 2. Select **Run workflow**, choose the branch to build, and confirm.
 3. When the run succeeds, open it and download **sailfish-live-amd64** from **Artifacts**. The archive contains the bootable ISO, a 16 GiB VMware persistence disk, checksums, and build manifests. Artifacts are kept for up to 30 days.
 
@@ -116,7 +116,7 @@ On older images, press `e` in GRUB, append `persistent` to the `linux` line, the
 
 In live sessions only, the Ubuntu console user `live` can run `sudo` without a password and the Sailfish user `defaultuser` has the default password `live`.
 
-SSH access to Sailfish is off by default. In **Settings → Developer mode**, enable remote connections and set the login password. Connect to the Ubuntu IPv4 address shown on that page using port 22.
+SSH access to Sailfish is off by default. In **Settings â Developer mode**, enable remote connections and set the login password. Connect to the Ubuntu IPv4 address shown on that page using port 22.
 
 ```bash
 ssh defaultuser@<ubuntu-host-ip>
@@ -141,6 +141,12 @@ sudo journalctl -u sailfish-live.service -b
 sudo machinectl list
 sudo journalctl -M sailfish -b
 ```
+
+## Angelfish i486 browser package
+
+The tested Angelfish 23.04.3 package set for the Sailfish OS i486 emulator is published in the [Angelfish i486 release](https://github.com/gmicroul/sailfish-x86-livecd/releases/tag/angelfish-i486-23.04.3). It includes the browser, QtWebEngine runtime, Qt runner, and ICU and libvpx compatibility packages.
+
+Download all five RPM assets from that release and install them on an existing i486 Sailfish system. The release also includes the generic-booster launcher and desktop entry used by the emulator. The launcher keeps QT_WAYLAND_SHELL_INTEGRATION=xdg-shell and the nested Wayland display required for Sailfish desktop switching.
 
 ## Known limitations
 

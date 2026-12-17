@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Angelfish
+Comment=Mobile web browser
+Icon=org.kde.angelfish
+Exec=invoker --type=generic --desktop-file=org.kde.angelfish.desktop -- /usr/local/bin/angelfish-sailfish %u
+Type=Application
+Categories=Qt;KDE;Network;WebBrowser;
+Terminal=false
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+X-KDE-FormFactor=desktop;tablet;handset;
+X-Nemo-Single-Instance=no
+X-Nemo-Application-Type=generic
+[X-Sailjail]
+Sandboxing=Disabled

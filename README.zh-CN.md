@@ -1,126 +1,126 @@
 # Sailfish OS x86 Live
 
-[English](README.md) | 简体中文
+[English](README.md) | ç®ä½ä¸­æ
 
-镜像以 64 位 Ubuntu Base 24.04.5 为宿主，在容器中运行 32 位 Sailfish OS 5.2.0.22（i486）。ISO 文件名和 GitHub Actions 产物名称中的 `amd64` 指的是 Ubuntu 宿主的架构。Sailfish 根文件系统来自官方 5.1.0.11 SDK 模拟器，并通过官方 5.2.0.22 软件源升级。Silica 默认使用平板布局（Screen.Large），锁屏与桌面默认横屏。常规启动尝试 GPU 渲染；显卡或缓冲共享检查失败时自动使用软件渲染，basic graphics 模式强制使用软件渲染。
+éåä»¥ 64 ä½ Ubuntu Base 24.04.5 ä¸ºå®¿ä¸»ï¼å¨å®¹å¨ä¸­è¿è¡ 32 ä½ Sailfish OS 5.2.0.22ï¼i486ï¼ãISO æä»¶åå GitHub Actions äº§ç©åç§°ä¸­ç `amd64` æçæ¯ Ubuntu å®¿ä¸»çæ¶æãSailfish æ ¹æä»¶ç³»ç»æ¥èªå®æ¹ 5.1.0.11 SDK æ¨¡æå¨ï¼å¹¶éè¿å®æ¹ 5.2.0.22 è½¯ä»¶æºåçº§ãSilica é»è®¤ä½¿ç¨å¹³æ¿å¸å±ï¼Screen.Largeï¼ï¼éå±ä¸æ¡é¢é»è®¤æ¨ªå±ãå¸¸è§å¯å¨å°è¯ GPU æ¸²æï¼æ¾å¡æç¼å²å±äº«æ£æ¥å¤±è´¥æ¶èªå¨ä½¿ç¨è½¯ä»¶æ¸²æï¼basic graphics æ¨¡å¼å¼ºå¶ä½¿ç¨è½¯ä»¶æ¸²æã
 
-## 构成
+## ææ
 
-- GRUB 提供 BIOS 和 x86_64 UEFI 引导。
-- casper 从 SquashFS 启动 Ubuntu，将更改写入 `writable` 持久化卷；没有该卷时使用 RAM Overlay。
-- systemd-nspawn 启动独立的 Sailfish 系统和用户会话。
-- 容器提供 `CAP_SYS_TIME`，供 Sailfish 时钟服务调整系统时间。
-- Xorg 与 Weston 9 接收 Lipstick 的嵌套 Wayland 输出。Weston 9 提供 Qt 5.6 使用的旧版 `wl_shell` 协议。
-- Mesa 25.2.8 从固定源码构建为 amd64 和 i386 两套，启用 Qt 5.6 所需的 `EGL_WL_bind_wayland_display` / `wl_drm`。前者供 Weston 使用，后者供 Lipstick 与应用使用。
-- `src/wayland-parent.c` 处理 Lipstick 服务端与客户端共用 `WAYLAND_DISPLAY` 的兼容问题，也支持 GLVND 延迟加载的 Wayland 客户端。启动脚本通过 `sg` 保留 Lipstick 的 privileged 组身份。
-- 容器接入 `/dev/dri`，Sailfish 硬件组号与 Ubuntu 对齐，图形库缓存让应用预加载器与普通应用加载同一套 Mesa。
-- Ubuntu NetworkManager 管理物理网络，Sailfish ConnMan 通过虚拟以太网自动连接。systemd.path 将上游 DNS 同步到 root 拥有的副本，供 Sailfish 和应用沙箱读取。
-- 容器有线接口在 ConnMan 启动前命名为 `wlan0`，通过有线 DHCP 获取地址，开发者设置显示 Ubuntu 宿主的 IPv4 地址。
-- systemd-networkd 管理独立网桥 `sfos0` 的自动地址池、DHCP 和 NAT，容器重连期间保留网关地址。
+- GRUB æä¾ BIOS å x86_64 UEFI å¼å¯¼ã
+- casper ä» SquashFS å¯å¨ Ubuntuï¼å°æ´æ¹åå¥ `writable` æä¹åå·ï¼æ²¡æè¯¥å·æ¶ä½¿ç¨ RAM Overlayã
+- systemd-nspawn å¯å¨ç¬ç«ç Sailfish ç³»ç»åç¨æ·ä¼è¯ã
+- å®¹å¨æä¾ `CAP_SYS_TIME`ï¼ä¾ Sailfish æ¶éæå¡è°æ´ç³»ç»æ¶é´ã
+- Xorg ä¸ Weston 9 æ¥æ¶ Lipstick çåµå¥ Wayland è¾åºãWeston 9 æä¾ Qt 5.6 ä½¿ç¨çæ§ç `wl_shell` åè®®ã
+- Mesa 25.2.8 ä»åºå®æºç æå»ºä¸º amd64 å i386 ä¸¤å¥ï¼å¯ç¨ Qt 5.6 æéç `EGL_WL_bind_wayland_display` / `wl_drm`ãåèä¾ Weston ä½¿ç¨ï¼åèä¾ Lipstick ä¸åºç¨ä½¿ç¨ã
+- `src/wayland-parent.c` å¤ç Lipstick æå¡ç«¯ä¸å®¢æ·ç«¯å±ç¨ `WAYLAND_DISPLAY` çå¼å®¹é®é¢ï¼ä¹æ¯æ GLVND å»¶è¿å è½½ç Wayland å®¢æ·ç«¯ãå¯å¨èæ¬éè¿ `sg` ä¿ç Lipstick ç privileged ç»èº«ä»½ã
+- å®¹å¨æ¥å¥ `/dev/dri`ï¼Sailfish ç¡¬ä»¶ç»å·ä¸ Ubuntu å¯¹é½ï¼å¾å½¢åºç¼å­è®©åºç¨é¢å è½½å¨ä¸æ®éåºç¨å è½½åä¸å¥ Mesaã
+- Ubuntu NetworkManager ç®¡çç©çç½ç»ï¼Sailfish ConnMan éè¿èæä»¥å¤ªç½èªå¨è¿æ¥ãsystemd.path å°ä¸æ¸¸ DNS åæ­¥å° root æ¥æçå¯æ¬ï¼ä¾ Sailfish ååºç¨æ²ç®±è¯»åã
+- å®¹å¨æçº¿æ¥å£å¨ ConnMan å¯å¨åå½åä¸º `wlan0`ï¼éè¿æçº¿ DHCP è·åå°åï¼å¼åèè®¾ç½®æ¾ç¤º Ubuntu å®¿ä¸»ç IPv4 å°åã
+- systemd-networkd ç®¡çç¬ç«ç½æ¡¥ `sfos0` çèªå¨å°åæ± ãDHCP å NATï¼å®¹å¨éè¿æé´ä¿çç½å³å°åã
 
-## 使用 GitHub Actions 打包
+## ä½¿ç¨ GitHub Actions æå
 
-1. 在仓库中打开 [Actions → Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml)。
-2. 点击 **Run workflow**，选择要打包的分支，然后确认运行。
-3. 构建成功后，打开对应的运行记录，在 **Artifacts** 中下载 **sailfish-live-amd64**。压缩包包含可启动的 ISO、16 GiB VMware 持久化磁盘、校验文件和构建清单，最长保留 30 天。
+1. å¨ä»åºä¸­æå¼ [Actions â Build Sailfish LiveCD](https://github.com/0312birdzhang/sailfish-x86-livecd/actions/workflows/build-livecd.yml)ã
+2. ç¹å» **Run workflow**ï¼éæ©è¦æåçåæ¯ï¼ç¶åç¡®è®¤è¿è¡ã
+3. æå»ºæååï¼æå¼å¯¹åºçè¿è¡è®°å½ï¼å¨ **Artifacts** ä¸­ä¸è½½ **sailfish-live-amd64**ãåç¼©ååå«å¯å¯å¨ç ISOã16 GiB VMware æä¹åç£çãæ ¡éªæä»¶åæå»ºæ¸åï¼æé¿ä¿ç 30 å¤©ã
 
-推送任意 Git 标签后，工作流会将 Zstandard 压缩的 ISO 和 `SHA256SUMS` 发布到 [Releases](https://github.com/0312birdzhang/sailfish-x86-livecd/releases)。手动运行只上传 Actions 产物。请将压缩包和校验文件下载到空目录。若压缩包达到 2 GiB，请下载全部分卷，先用 `cat *.iso.zst.part* > sailfish-live-5.2.0.22-amd64.iso.zst` 合并。运行 `unzstd *.iso.zst` 解压，再用 `sha256sum -c SHA256SUMS` 校验 ISO。
+æ¨éä»»æ Git æ ç­¾åï¼å·¥ä½æµä¼å° Zstandard åç¼©ç ISO å `SHA256SUMS` åå¸å° [Releases](https://github.com/0312birdzhang/sailfish-x86-livecd/releases)ãæå¨è¿è¡åªä¸ä¼  Actions äº§ç©ãè¯·å°åç¼©ååæ ¡éªæä»¶ä¸è½½å°ç©ºç®å½ãè¥åç¼©åè¾¾å° 2 GiBï¼è¯·ä¸è½½å¨é¨åå·ï¼åç¨ `cat *.iso.zst.part* > sailfish-live-5.2.0.22-amd64.iso.zst` åå¹¶ãè¿è¡ `unzstd *.iso.zst` è§£åï¼åç¨ `sha256sum -c SHA256SUMS` æ ¡éª ISOã
 
-解压后，在解压目录中校验 ISO 和持久化磁盘：
+è§£ååï¼å¨è§£åç®å½ä¸­æ ¡éª ISO åæä¹åç£çï¼
 
 ```bash
 sha256sum -c SHA256SUMS sailfish-persistence-16G.vmdk.sha256
 ```
 
-## 本地制作
+## æ¬å°å¶ä½
 
-在本工作目录执行以下命令。
+å¨æ¬å·¥ä½ç®å½æ§è¡ä»¥ä¸å½ä»¤ã
 
 ```bash
 ./build.sh
 ```
 
-下载、缓存、展开文件和日志默认保存到 `/home/bird/data/tmp/sfos-live`，输出镜像保存到 `dist`。可以通过 `SFOS_WORK` 调整构建目录。
+ä¸è½½ãç¼å­ãå±å¼æä»¶åæ¥å¿é»è®¤ä¿å­å° `/home/bird/data/tmp/sfos-live`ï¼è¾åºéåä¿å­å° `dist`ãå¯ä»¥éè¿ `SFOS_WORK` è°æ´æå»ºç®å½ã
 
 ```bash
 SFOS_WORK=/home/bird/data/tmp/sfos-live ./build.sh
 ```
 
-构建使用用户命名空间和子 UID/GID 映射。本机已具备所需权限和工具，依赖包含 `lxc-usernsexec`、`unshare`、GCC、Python 3、QEMU、7-Zip、rsync、SquashFS 工具。脚本在数据盘本地展开 fuse2fs，并在 Ubuntu 根文件系统内部安装制镜工具。
+æå»ºä½¿ç¨ç¨æ·å½åç©ºé´åå­ UID/GID æ å°ãæ¬æºå·²å·å¤æéæéåå·¥å·ï¼ä¾èµåå« `lxc-usernsexec`ã`unshare`ãGCCãPython 3ãQEMUã7-ZipãrsyncãSquashFS å·¥å·ãèæ¬å¨æ°æ®çæ¬å°å±å¼ fuse2fsï¼å¹¶å¨ Ubuntu æ ¹æä»¶ç³»ç»åé¨å®è£å¶éå·¥å·ã
 
-基础输入固定版本并校验 SHA256。Ubuntu 软件包由 noble 软件源安装，实际版本记录在 `dist/ubuntu-packages.tsv`，Sailfish 软件包记录在 `dist/sailfish-packages.tsv`，下载输入记录在 `dist/inputs.json`。目标版本由 `config/release.json` 统一控制，各版本 rootfs 使用独立构建缓存。
+åºç¡è¾å¥åºå®çæ¬å¹¶æ ¡éª SHA256ãUbuntu è½¯ä»¶åç± noble è½¯ä»¶æºå®è£ï¼å®éçæ¬è®°å½å¨ `dist/ubuntu-packages.tsv`ï¼Sailfish è½¯ä»¶åè®°å½å¨ `dist/sailfish-packages.tsv`ï¼ä¸è½½è¾å¥è®°å½å¨ `dist/inputs.json`ãç®æ çæ¬ç± `config/release.json` ç»ä¸æ§å¶ï¼åçæ¬ rootfs ä½¿ç¨ç¬ç«æå»ºç¼å­ã
 
-Mesa 编译依赖在 `SFOS_WORK/build/graphics-sdk` 中安装，包含 amd64 和 i386 开发库。图形源码、构建参数与安装文件校验值记录在 `dist/graphics-amd64.json` 和 `dist/graphics-i386.json`；SDK 包版本记录在 `dist/graphics-sdk-packages.tsv`。首次构建需要下载编译依赖并完成两套 Mesa 编译。
+Mesa ç¼è¯ä¾èµå¨ `SFOS_WORK/build/graphics-sdk` ä¸­å®è£ï¼åå« amd64 å i386 å¼ååºãå¾å½¢æºç ãæå»ºåæ°ä¸å®è£æä»¶æ ¡éªå¼è®°å½å¨ `dist/graphics-amd64.json` å `dist/graphics-i386.json`ï¼SDK åçæ¬è®°å½å¨ `dist/graphics-sdk-packages.tsv`ãé¦æ¬¡æå»ºéè¦ä¸è½½ç¼è¯ä¾èµå¹¶å®æä¸¤å¥ Mesa ç¼è¯ã
 
-镜像以 Chum GUI 0.6.12 替换了 Jolla 商店。新用户的应用顺序由 [applications.menu](config/applications.menu) 定义，前四项为电话、信息、联系人和浏览器。
+éåä»¥ Chum GUI 0.6.12 æ¿æ¢äº Jolla ååºãæ°ç¨æ·çåºç¨é¡ºåºç± [applications.menu](config/applications.menu) å®ä¹ï¼ååé¡¹ä¸ºçµè¯ãä¿¡æ¯ãèç³»äººåæµè§å¨ã
 
-2026-11-24 的 5.2.0.22 构建已验证 GPU 与软件回退启动、正常设置应用、沙箱
-计算器的 GPU 访问，以及开发者模式 SSH 开启、经宿主端口 2222 的密码登录和关闭。
-使用者在启用 3D 加速的 VMware 环境实测约 50 FPS。
+2026-11-24 ç 5.2.0.22 æå»ºå·²éªè¯ GPU ä¸è½¯ä»¶åéå¯å¨ãæ­£å¸¸è®¾ç½®åºç¨ãæ²ç®±
+è®¡ç®å¨ç GPU è®¿é®ï¼ä»¥åå¼åèæ¨¡å¼ SSH å¼å¯ãç»å®¿ä¸»ç«¯å£ 2222 çå¯ç ç»å½åå³é­ã
+ä½¿ç¨èå¨å¯ç¨ 3D å éç VMware ç¯å¢å®æµçº¦ 50 FPSã
 
-## 启动
+## å¯å¨
 
-将 `dist/sailfish-live-5.2.0.22-amd64.iso` 写入 U 盘，从 BIOS 或 UEFI 启动菜单选择该 U 盘。自建 GRUB 使用关闭 Secure Boot 的 UEFI 环境。
+å° `dist/sailfish-live-5.2.0.22-amd64.iso` åå¥ U çï¼ä» BIOS æ UEFI å¯å¨èåéæ©è¯¥ U çãèªå»º GRUB ä½¿ç¨å³é­ Secure Boot ç UEFI ç¯å¢ã
 
-启动菜单默认进入 `persistent` 模式，并提供持久化/临时会话各自的 basic graphics
-选项。basic graphics 携带 `nomodeset`，临时会话携带 `nopersistent`。
+å¯å¨èåé»è®¤è¿å¥ `persistent` æ¨¡å¼ï¼å¹¶æä¾æä¹å/ä¸´æ¶ä¼è¯åèªç basic graphics
+éé¡¹ãbasic graphics æºå¸¦ `nomodeset`ï¼ä¸´æ¶ä¼è¯æºå¸¦ `nopersistent`ã
 
-### 触摸屏
+### è§¦æ¸å±
 
-Live 和安装程序根据 SMBIOS 产品名选择内核。Surface 系列使用 [linux-surface](https://github.com/linux-surface/linux-surface) 内核和由 udev 按需启动的 [iptsd](https://github.com/linux-surface/iptsd)。其他设备沿用 Ubuntu 24.04 通用内核、固件和 libinput。安装后默认沿用安装时的内核系列，可在 GRUB 高级选项中切换。镜像固定了 Surface 内核和 iptsd 的版本，未添加第三方更新源。
+Live åå®è£ç¨åºæ ¹æ® SMBIOS äº§ååéæ©åæ ¸ãSurface ç³»åä½¿ç¨ [linux-surface](https://github.com/linux-surface/linux-surface) åæ ¸åç± udev æéå¯å¨ç [iptsd](https://github.com/linux-surface/iptsd)ãå¶ä»è®¾å¤æ²¿ç¨ Ubuntu 24.04 éç¨åæ ¸ãåºä»¶å libinputãå®è£åé»è®¤æ²¿ç¨å®è£æ¶çåæ ¸ç³»åï¼å¯å¨ GRUB é«çº§éé¡¹ä¸­åæ¢ãéååºå®äº Surface åæ ¸å iptsd ççæ¬ï¼æªæ·»å ç¬¬ä¸æ¹æ´æ°æºã
 
-建议先用 Live 测试。按 Ctrl+Alt+F2 进入宿主控制台，用 `uname -r` 确认内核，运行 `sudo libinput list-devices` 和 `sudo evtest` 检查触摸事件。Surface Pro 5 的内核版本应以 `-surface` 结尾。宿主能收到触摸事件后，还需在 Sailfish 中验证滑动和多指手势。
+å»ºè®®åç¨ Live æµè¯ãæ Ctrl+Alt+F2 è¿å¥å®¿ä¸»æ§å¶å°ï¼ç¨ `uname -r` ç¡®è®¤åæ ¸ï¼è¿è¡ `sudo libinput list-devices` å `sudo evtest` æ£æ¥è§¦æ¸äºä»¶ãSurface Pro 5 çåæ ¸çæ¬åºä»¥ `-surface` ç»å°¾ãå®¿ä¸»è½æ¶å°è§¦æ¸äºä»¶åï¼è¿éå¨ Sailfish ä¸­éªè¯æ»å¨åå¤ææå¿ã
 
-## 安装到硬盘
+## å®è£å°ç¡¬ç
 
-**整盘安装会删除目标盘上的全部分区和数据，包括已有的 Sailfish 用户数据。** 请先备份，准备至少 10 GB（100 亿字节，约 9.31 GiB） 的目标盘。可以先用 Live 模式检查显卡、键盘和网络。
+**æ´çå®è£ä¼å é¤ç®æ çä¸çå¨é¨ååºåæ°æ®ï¼åæ¬å·²æç Sailfish ç¨æ·æ°æ®ã** è¯·åå¤ä»½ï¼åå¤è³å° 10 GBï¼100 äº¿å­èï¼çº¦ 9.31 GiBï¼ çç®æ çãå¯ä»¥åç¨ Live æ¨¡å¼æ£æ¥æ¾å¡ãé®çåç½ç»ã
 
-1. 从 U 盘启动，选择 **Install Sailfish OS to disk (erase entire disk)**。安装可离线完成。
-2. 核对容量、型号和序列号，输入整盘路径（例如 `/dev/sda`），留空可取消。**输入有效路径并回车后立即清盘，无需再次确认。** 在 VMware 中，安装成功后会自动关机。断开 ISO 后再从虚拟硬盘开机。其他环境下安装成功后自动重启，请等到出现主板启动画面再拔下安装 U 盘，或在启动菜单中选择目标硬盘。
+1. ä» U çå¯å¨ï¼éæ© **Install Sailfish OS to disk (erase entire disk)**ãå®è£å¯ç¦»çº¿å®æã
+2. æ ¸å¯¹å®¹éãåå·ååºåå·ï¼è¾å¥æ´çè·¯å¾ï¼ä¾å¦ `/dev/sda`ï¼ï¼çç©ºå¯åæ¶ã**è¾å¥ææè·¯å¾å¹¶åè½¦åç«å³æ¸çï¼æ éåæ¬¡ç¡®è®¤ã** å¨ VMware ä¸­ï¼å®è£æååä¼èªå¨å³æºãæ­å¼ ISO ååä»èæç¡¬çå¼æºãå¶ä»ç¯å¢ä¸å®è£æååèªå¨éå¯ï¼è¯·ç­å°åºç°ä¸»æ¿å¯å¨ç»é¢åæä¸å®è£ U çï¼æå¨å¯å¨èåä¸­éæ©ç®æ ç¡¬çã
 
-安装后的测试账号为 Ubuntu 管理员 `sfadmin`（密码 `ubuntu`）和 Sailfish 用户 `defaultuser`（密码 `sailfish`）。
+å®è£åçæµè¯è´¦å·ä¸º Ubuntu ç®¡çå `sfadmin`ï¼å¯ç  `ubuntu`ï¼å Sailfish ç¨æ· `defaultuser`ï¼å¯ç  `sailfish`ï¼ã
 
-GPT 包含 BIOS 引导分区、512 MiB EFI 分区、4–16 GiB 的 Ubuntu 根分区、3–32 GiB 的 Sailfish 根分区和使用剩余空间的 Sailfish 用户数据分区。10 GB 磁盘上，两个根分区分别为 4 GiB 和 3 GiB，用户分区约为 1.8 GiB。两个根分区随磁盘容量增大而扩展，直到各自达到上限。后三个分区使用 ext4，分别挂载到 `/`、`/opt/sailfish/rootfs` 和 `/opt/sailfish/rootfs/home`。UEFI 使用默认启动路径 `EFI/BOOT/BOOTX64.EFI`。
+GPT åå« BIOS å¼å¯¼ååºã512 MiB EFI ååºã4â16 GiB ç Ubuntu æ ¹ååºã3â32 GiB ç Sailfish æ ¹ååºåä½¿ç¨å©ä½ç©ºé´ç Sailfish ç¨æ·æ°æ®ååºã10 GB ç£çä¸ï¼ä¸¤ä¸ªæ ¹ååºåå«ä¸º 4 GiB å 3 GiBï¼ç¨æ·ååºçº¦ä¸º 1.8 GiBãä¸¤ä¸ªæ ¹ååºéç£çå®¹éå¢å¤§èæ©å±ï¼ç´å°åèªè¾¾å°ä¸éãåä¸ä¸ªååºä½¿ç¨ ext4ï¼åå«æè½½å° `/`ã`/opt/sailfish/rootfs` å `/opt/sailfish/rootfs/home`ãUEFI ä½¿ç¨é»è®¤å¯å¨è·¯å¾ `EFI/BOOT/BOOTX64.EFI`ã
 
-Ubuntu 启动后自动通过 systemd-nspawn 运行 Sailfish 图形会话。按 `Ctrl+Alt+F2` 登录 `sfadmin`，可执行 `sudo nmtui` 配置 Wi-Fi。按 `Ctrl+Alt+F7` 返回 Sailfish。
+Ubuntu å¯å¨åèªå¨éè¿ systemd-nspawn è¿è¡ Sailfish å¾å½¢ä¼è¯ãæ `Ctrl+Alt+F2` ç»å½ `sfadmin`ï¼å¯æ§è¡ `sudo nmtui` éç½® Wi-Fiãæ `Ctrl+Alt+F7` è¿å Sailfishã
 
-## Live 持久化
+## Live æä¹å
 
-持久化需要两部分：ISO 以 `persistent` 参数启动，以及一个标签为 `writable`
-的 ext4 分区。没有持久化卷时，casper 会回退到 RAM，重启会丢失更改。
+æä¹åéè¦ä¸¤é¨åï¼ISO ä»¥ `persistent` åæ°å¯å¨ï¼ä»¥åä¸ä¸ªæ ç­¾ä¸º `writable`
+ç ext4 ååºãæ²¡ææä¹åå·æ¶ï¼casper ä¼åéå° RAMï¼éå¯ä¼ä¸¢å¤±æ´æ¹ã
 
-VMware 可直接使用 `dist/sailfish-persistence-16G.vmdk`。关闭虚拟机，在硬件设置中
-添加硬盘，选择“使用现有虚拟磁盘”，挂载该文件；继续挂载 Live ISO，并选择
-`Sailfish OS Live (persistent)` 启动。磁盘虚拟容量为 16 GiB，初始文件很小，随
-写入增长。正常关机后保留这块磁盘，下次启动沿用同一块。
+VMware å¯ç´æ¥ä½¿ç¨ `dist/sailfish-persistence-16G.vmdk`ãå³é­èææºï¼å¨ç¡¬ä»¶è®¾ç½®ä¸­
+æ·»å ç¡¬çï¼éæ©âä½¿ç¨ç°æèæç£çâï¼æè½½è¯¥æä»¶ï¼ç»§ç»­æè½½ Live ISOï¼å¹¶éæ©
+`Sailfish OS Live (persistent)` å¯å¨ãç£çèæå®¹éä¸º 16 GiBï¼åå§æä»¶å¾å°ï¼é
+åå¥å¢é¿ãæ­£å¸¸å³æºåä¿çè¿åç£çï¼ä¸æ¬¡å¯å¨æ²¿ç¨åä¸åã
 
-也可以在构建主机创建不同容量的磁盘文件：
+ä¹å¯ä»¥å¨æå»ºä¸»æºåå»ºä¸åå®¹éçç£çæä»¶ï¼
 
 ```bash
 python3 scripts/create-persistence-disk.py /path/to/sailfish-data.vmdk --size 32G
 ```
 
-脚本只创建新的 VMDK 文件，包含 GPT 和 `writable` ext4 分区，不操作物理磁盘，
-也不覆盖已有输出文件。
+èæ¬åªåå»ºæ°ç VMDK æä»¶ï¼åå« GPT å `writable` ext4 ååºï¼ä¸æä½ç©çç£çï¼
+ä¹ä¸è¦çå·²æè¾åºæä»¶ã
 
-启动后在 Ubuntu 控制台检查：
+å¯å¨åå¨ Ubuntu æ§å¶å°æ£æ¥ï¼
 
 ```bash
 cat /run/sailfish-persistence/mode
 cat /run/sailfish-persistence/filesystem
 ```
 
-模式为 `persistent`、文件系统为 `ext4` 时持久化有效；模式为 `temporary` 时仍是临时会话。启动日志也会报告
-实际使用的模式。持久化覆盖 Ubuntu 配置及 `/opt/sailfish/rootfs`，因此 Sailfish
-应用、用户文件、设置、开发者密码和 SSH 开关都会保留。`/run` 等运行时目录仍
-由系统在每次启动时创建。
+æ¨¡å¼ä¸º `persistent`ãæä»¶ç³»ç»ä¸º `ext4` æ¶æä¹åææï¼æ¨¡å¼ä¸º `temporary` æ¶ä»æ¯ä¸´æ¶ä¼è¯ãå¯å¨æ¥å¿ä¹ä¼æ¥å
+å®éä½¿ç¨çæ¨¡å¼ãæä¹åè¦ç Ubuntu éç½®å `/opt/sailfish/rootfs`ï¼å æ­¤ Sailfish
+åºç¨ãç¨æ·æä»¶ãè®¾ç½®ãå¼åèå¯ç å SSH å¼å³é½ä¼ä¿çã`/run` ç­è¿è¡æ¶ç®å½ä»
+ç±ç³»ç»å¨æ¯æ¬¡å¯å¨æ¶åå»ºã
 
-持久化已通过 QEMU 两次完整启动与正常关机验证：Ubuntu 系统及用户文件、
-Sailfish 系统及用户文件、Sailfish 用户文件属主和 SSH 启用状态均在重启后保留。
-验证结果见 `dist/persistence-validation.json`。测试使用独立磁盘，交付的
-`sailfish-persistence-16G.vmdk` 保持初始状态。
+æä¹åå·²éè¿ QEMU ä¸¤æ¬¡å®æ´å¯å¨ä¸æ­£å¸¸å³æºéªè¯ï¼Ubuntu ç³»ç»åç¨æ·æä»¶ã
+Sailfish ç³»ç»åç¨æ·æä»¶ãSailfish ç¨æ·æä»¶å±ä¸»å SSH å¯ç¨ç¶æåå¨éå¯åä¿çã
+éªè¯ç»æè§ `dist/persistence-validation.json`ãæµè¯ä½¿ç¨ç¬ç«ç£çï¼äº¤ä»ç
+`sailfish-persistence-16G.vmdk` ä¿æåå§ç¶æã
 
-可使用独立测试盘重复验证（需要可访问的 `qemu:///system` libvirt 服务）：
+å¯ä½¿ç¨ç¬ç«æµè¯çéå¤éªè¯ï¼éè¦å¯è®¿é®ç `qemu:///system` libvirt æå¡ï¼ï¼
 
 ```bash
 python3 scripts/create-persistence-disk.py /path/to/test-data.vmdk --size 2G
@@ -129,40 +129,40 @@ python3 scripts/test-persistence-vm.py \
   --disk /path/to/test-data.vmdk --directory /path/to/new-test-results
 ```
 
-现有镜像也可在 GRUB 菜单按 `e`，在 `linux` 行追加 `persistent`，按 `Ctrl+X`
-启动。这只改变本次启动参数；新版 ISO 已自带相应启动项。
+ç°æéåä¹å¯å¨ GRUB èåæ `e`ï¼å¨ `linux` è¡è¿½å  `persistent`ï¼æ `Ctrl+X`
+å¯å¨ãè¿åªæ¹åæ¬æ¬¡å¯å¨åæ°ï¼æ°ç ISO å·²èªå¸¦ç¸åºå¯å¨é¡¹ã
 
-鼠标按住后水平拖动可解锁，按住屏幕底部向上拖动可打开应用列表。应用中从左侧或右侧边缘向内拖动可返回主屏幕。
+é¼ æ æä½åæ°´å¹³æå¨å¯è§£éï¼æä½å±å¹åºé¨åä¸æå¨å¯æå¼åºç¨åè¡¨ãåºç¨ä¸­ä»å·¦ä¾§æå³ä¾§è¾¹ç¼ååæå¨å¯è¿åä¸»å±å¹ã
 
-纯 TCG 模拟下，首次图形初始化需要等待。Sailfish 显示进入空闲状态后，移动鼠标可以唤醒界面。
+çº¯ TCG æ¨¡æä¸ï¼é¦æ¬¡å¾å½¢åå§åéè¦ç­å¾ãSailfish æ¾ç¤ºè¿å¥ç©ºé²ç¶æåï¼ç§»å¨é¼ æ å¯ä»¥å¤éçé¢ã
 
-## 控制台和网络
+## æ§å¶å°åç½ç»
 
-仅在 Live 模式下，Ubuntu 控制台用户为 `live`，支持免密 sudo，Sailfish 用户 `defaultuser` 的默认密码为 `live`。
+ä»å¨ Live æ¨¡å¼ä¸ï¼Ubuntu æ§å¶å°ç¨æ·ä¸º `live`ï¼æ¯æåå¯ sudoï¼Sailfish ç¨æ· `defaultuser` çé»è®¤å¯ç ä¸º `live`ã
 
-Sailfish SSH 默认关闭，可在开发者设置中启用远程登录。
+Sailfish SSH é»è®¤å³é­ï¼å¯å¨å¼åèè®¾ç½®ä¸­å¯ç¨è¿ç¨ç»å½ã
 
-在“设置 → 开发者模式”开启“允许远程连接”并设置登录密码后，使用页面显示的 Ubuntu
-IPv4 地址和默认端口 22 连接 Sailfish：
+å¨âè®¾ç½® â å¼åèæ¨¡å¼âå¼å¯âåè®¸è¿ç¨è¿æ¥âå¹¶è®¾ç½®ç»å½å¯ç åï¼ä½¿ç¨é¡µé¢æ¾ç¤ºç Ubuntu
+IPv4 å°ååé»è®¤ç«¯å£ 22 è¿æ¥ Sailfishï¼
 
 ```bash
-ssh defaultuser@你的Ubuntu宿主IP
+ssh defaultuser@ä½ çUbuntuå®¿ä¸»IP
 ```
 
-宿主 socket 将连接转发到 Sailfish 容器的端口 22。关闭远程连接开关后，Sailfish
-停止 SSH 服务。图形用户加入 `sailfish-system` 组，允许设置页调用密码管理服务；
-SSH 使用该服务管理的原生配置。
+å®¿ä¸» socket å°è¿æ¥è½¬åå° Sailfish å®¹å¨çç«¯å£ 22ãå³é­è¿ç¨è¿æ¥å¼å³åï¼Sailfish
+åæ­¢ SSH æå¡ãå¾å½¢ç¨æ·å å¥ `sailfish-system` ç»ï¼åè®¸è®¾ç½®é¡µè°ç¨å¯ç ç®¡çæå¡ï¼
+SSH ä½¿ç¨è¯¥æå¡ç®¡ççåçéç½®ã
 
-Ubuntu 自身的 SSH 使用端口 2222，默认关闭。安装后先用 `passwd` 修改 sfadmin 的默认密码，再执行 `sudo systemctl enable --now ssh.socket` 开启。连接命令为 `ssh -p 2222 sfadmin@你的Ubuntu宿主IP`。
-可以通过 `Ctrl+Alt+F2` 进入 Ubuntu 控制台，使用 NetworkManager 配置无线网络。
+Ubuntu èªèº«ç SSH ä½¿ç¨ç«¯å£ 2222ï¼é»è®¤å³é­ãå®è£ååç¨ `passwd` ä¿®æ¹ sfadmin çé»è®¤å¯ç ï¼åæ§è¡ `sudo systemctl enable --now ssh.socket` å¼å¯ãè¿æ¥å½ä»¤ä¸º `ssh -p 2222 sfadmin@ä½ çUbuntuå®¿ä¸»IP`ã
+å¯ä»¥éè¿ `Ctrl+Alt+F2` è¿å¥ Ubuntu æ§å¶å°ï¼ä½¿ç¨ NetworkManager éç½®æ çº¿ç½ç»ã
 
 ```bash
 nmcli device
 nmcli device wifi list
-sudo nmcli --ask device wifi connect "你的SSID"
+sudo nmcli --ask device wifi connect "ä½ çSSID"
 ```
 
-查看启动日志和容器状态可以使用以下命令。
+æ¥çå¯å¨æ¥å¿åå®¹å¨ç¶æå¯ä»¥ä½¿ç¨ä»¥ä¸å½ä»¤ã
 
 ```bash
 sudo journalctl -u sailfish-live.service -b
@@ -170,32 +170,32 @@ sudo machinectl list
 sudo journalctl -M sailfish -b
 ```
 
-## 已知适配范围
+## å·²ç¥ééèå´
 
-本版本采用 64 位 Ubuntu 与 32 位 Sailfish 的混合架构。实机显卡、无线网卡、音频和触控兼容性仍需测试。Sailfish 的无线网络界面需要进一步适配到宿主 NetworkManager。
+æ¬çæ¬éç¨ 64 ä½ Ubuntu ä¸ 32 ä½ Sailfish çæ··åæ¶æãå®æºæ¾å¡ãæ çº¿ç½å¡ãé³é¢åè§¦æ§å¼å®¹æ§ä»éæµè¯ãSailfish çæ çº¿ç½ç»çé¢éè¦è¿ä¸æ­¥ééå°å®¿ä¸» NetworkManagerã
 
-商店下载需要登录 Jolla 账号，账号登录和应用下载尚未验证。
+ååºä¸è½½éè¦ç»å½ Jolla è´¦å·ï¼è´¦å·ç»å½ååºç¨ä¸è½½å°æªéªè¯ã
 
-## 验证
+## éªè¯
 
-早期镜像使用 QEMU 6.2、4 vCPU、4 GiB 内存和 TCG 模拟器取得以下验证记录。当前 5.2.0.22 图形改动通过 GPU 与软件渲染启动测试另行验证，流程见[图形构建和测试说明](GRAPHICS.md)。
+æ©æéåä½¿ç¨ QEMU 6.2ã4 vCPUã4 GiB åå­å TCG æ¨¡æå¨åå¾ä»¥ä¸éªè¯è®°å½ãå½å 5.2.0.22 å¾å½¢æ¹å¨éè¿ GPU ä¸è½¯ä»¶æ¸²æå¯å¨æµè¯å¦è¡éªè¯ï¼æµç¨è§[å¾å½¢æå»ºåæµè¯è¯´æ](GRAPHICS.md)ã
 
-| 项目 | 结果 |
+| é¡¹ç® | ç»æ |
 | --- | --- |
-| BIOS 从 ISO 引导并显示 Sailfish 锁屏 | 通过 |
-| UEFI 从 ISO 引导并显示 Sailfish 锁屏 | 通过 |
-| 标准 VGA 与 nomodeset 图形输出 | 通过，使用生成的 kernel/initramfs 直接引导 |
-| 鼠标解锁、应用列表与设置应用 | 通过 |
-| 横屏锁屏、主屏幕与应用列表 | 通过 |
-| 浏览器加载 HTTPS 网页、商店启动与开发者模式设置页 | 通过 |
-| DNS 副本动态更新及应用沙箱启动 | 通过 |
-| timed 时钟服务 | 通过 |
-| 容器 DHCP、DNS 和 HTTPS 访问 | 通过 |
-| ConnMan 重启后的子网与联网状态 | 通过 |
-| 整个 Sailfish 会话重启后的网关与联网状态 | 通过 |
-| Sailfish 音频播放 | 通过，QEMU WAV 后端捕获到非零 PCM 数据 |
-| ISO SHA256 校验 | 通过 |
+| BIOS ä» ISO å¼å¯¼å¹¶æ¾ç¤º Sailfish éå± | éè¿ |
+| UEFI ä» ISO å¼å¯¼å¹¶æ¾ç¤º Sailfish éå± | éè¿ |
+| æ å VGA ä¸ nomodeset å¾å½¢è¾åº | éè¿ï¼ä½¿ç¨çæç kernel/initramfs ç´æ¥å¼å¯¼ |
+| é¼ æ è§£éãåºç¨åè¡¨ä¸è®¾ç½®åºç¨ | éè¿ |
+| æ¨ªå±éå±ãä¸»å±å¹ä¸åºç¨åè¡¨ | éè¿ |
+| æµè§å¨å è½½ HTTPS ç½é¡µãååºå¯å¨ä¸å¼åèæ¨¡å¼è®¾ç½®é¡µ | éè¿ |
+| DNS å¯æ¬å¨ææ´æ°ååºç¨æ²ç®±å¯å¨ | éè¿ |
+| timed æ¶éæå¡ | éè¿ |
+| å®¹å¨ DHCPãDNS å HTTPS è®¿é® | éè¿ |
+| ConnMan éå¯åçå­ç½ä¸èç½ç¶æ | éè¿ |
+| æ´ä¸ª Sailfish ä¼è¯éå¯åçç½å³ä¸èç½ç¶æ | éè¿ |
+| Sailfish é³é¢æ­æ¾ | éè¿ï¼QEMU WAV åç«¯æè·å°éé¶ PCM æ°æ® |
+| ISO SHA256 æ ¡éª | éè¿ |
 
-界面截图保存在 `dist/sailfish-live.png`。
+çé¢æªå¾ä¿å­å¨ `dist/sailfish-live.png`ã
 
-基础镜像和兼容组件来自官方发布目录。[Ubuntu Base](https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/)、[Sailfish SDK 模拟器](https://releases.sailfishos.org/sdk/emulators/)、[Ubuntu Weston 软件包](https://archive.ubuntu.com/ubuntu/pool/universe/w/weston/)
+åºç¡éååå¼å®¹ç»ä»¶æ¥èªå®æ¹åå¸ç®å½ã[Ubuntu Base](https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/)ã[Sailfish SDK æ¨¡æå¨](https://releases.sailfishos.org/sdk/emulators/)ã[Ubuntu Weston è½¯ä»¶å](https://archive.ubuntu.com/ubuntu/pool/universe/w/weston/)

@@ -7,7 +7,7 @@
 ## 构成
 
 - GRUB 提供 BIOS 和 x86_64 UEFI 引导。
-- casper 从 SquashFS 启动 Ubuntu，将更改写入 `writable` 持久化卷；没有该卷时使用 RAM Overlay。
+- casper 从 SquashFS 启动 Ubuntu，Live 会话的更改默认保存在内存中。
 - systemd-nspawn 启动独立的 Sailfish 系统和用户会话。
 - 容器提供 `CAP_SYS_TIME`，供 Sailfish 时钟服务调整系统时间。
 - Xorg 与 Weston 9 接收 Lipstick 的嵌套 Wayland 输出。Weston 9 提供 Qt 5.6 使用的旧版 `wl_shell` 协议。
@@ -41,7 +41,9 @@ sha256sum -c SHA256SUMS sailfish-persistence-16G.vmdk.sha256
 ./build.sh
 ```
 
-下载、缓存、展开文件和日志默认保存到 `/home/bird/data/tmp/sfos-live`，输出镜像保存到 `dist`。可以通过 `SFOS_WORK` 调整构建目录。
+下载、缓存、展开文件和日志默认保存到 `/home/bird/data/tmp/sfos-live`，输出镜像保存到 `dist`。
+
+可以通过 `SFOS_WORK` 调整构建目录。
 
 ```bash
 SFOS_WORK=/home/bird/data/tmp/sfos-live ./build.sh
@@ -63,8 +65,7 @@ Mesa 编译依赖在 `SFOS_WORK/build/graphics-sdk` 中安装，包含 amd64 和
 
 将 `dist/sailfish-live-5.2.0.22-amd64.iso` 写入 U 盘，从 BIOS 或 UEFI 启动菜单选择该 U 盘。自建 GRUB 使用关闭 Secure Boot 的 UEFI 环境。
 
-启动菜单默认进入 `persistent` 模式，并提供持久化/临时会话各自的 basic graphics
-选项。basic graphics 携带 `nomodeset`，临时会话携带 `nopersistent`。
+GRUB 提供 Live、Surface 回退/恢复和硬盘安装选项。倒计时 10 秒后自动进入 Live 临时会话（`nopersistent`）。需要基础图形模式时，选中 Live，按 `e` 在 `linux` 行末追加 `nomodeset`，再按 `Ctrl+X` 启动。
 
 ### 触摸屏
 
@@ -91,8 +92,7 @@ Ubuntu 启动后自动通过 systemd-nspawn 运行 Sailfish 图形会话。按 `
 的 ext4 分区。没有持久化卷时，casper 会回退到 RAM，重启会丢失更改。
 
 VMware 可直接使用 `dist/sailfish-persistence-16G.vmdk`。关闭虚拟机，在硬件设置中
-添加硬盘，选择“使用现有虚拟磁盘”，挂载该文件；继续挂载 Live ISO，并选择
-`Sailfish OS Live (persistent)` 启动。磁盘虚拟容量为 16 GiB，初始文件很小，随
+添加硬盘，选择“使用现有虚拟磁盘”，挂载该文件。保留 Live ISO，选中 Live，按 `e` 将 `linux` 行中的 `nopersistent` 替换为 `persistent`，再按 `Ctrl+X` 启动。磁盘虚拟容量为 16 GiB，初始文件很小，随
 写入增长。正常关机后保留这块磁盘，下次启动沿用同一块。
 
 也可以在构建主机创建不同容量的磁盘文件：
@@ -130,8 +130,7 @@ python3 scripts/test-persistence-vm.py \
   --disk /path/to/test-data.vmdk --directory /path/to/new-test-results
 ```
 
-现有镜像也可在 GRUB 菜单按 `e`，在 `linux` 行追加 `persistent`，按 `Ctrl+X`
-启动。这只改变本次启动参数；新版 ISO 已自带相应启动项。
+每次需要持久化时，都要在 GRUB 中重复上述参数修改。
 
 鼠标按住后水平拖动可解锁，按住屏幕底部向上拖动可打开应用列表。应用中从左侧或右侧边缘向内拖动可返回主屏幕。
 

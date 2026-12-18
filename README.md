@@ -7,7 +7,7 @@ This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit
 ## How it works
 
 - GRUB supports BIOS and x86_64 UEFI boot.
-- casper boots Ubuntu from SquashFS and saves changes to a persistence volume labeled `writable`. If that volume is absent, it keeps changes in RAM.
+- casper boots Ubuntu from SquashFS and keeps Live session changes in RAM.
 - systemd-nspawn runs Sailfish and its user session in a container. The container has `CAP_SYS_TIME` so the Sailfish clock service can set the system time.
 - Xorg and Weston 9 display Lipstick's nested Wayland output. Weston 9 provides the legacy `wl_shell` protocol used by Qt 5.6.
 - The default Sailfish browser window uses a transparent background so its opaque window surface cannot cover the WebRender page.
@@ -54,7 +54,7 @@ The image replaces the Jolla Store client with Chum GUI 0.6.12. The [initial lau
 
 Write the generated `dist/sailfish-live-5.2.0.22-amd64.iso` to a USB drive and select it in the BIOS or UEFI boot menu. Disable Secure Boot when using UEFI to boot this image.
 
-The default GRUB entry requests persistence. The menu offers basic graphics entries for both persistent and temporary sessions. Basic graphics adds `nomodeset`; temporary sessions add `nopersistent`.
+GRUB offers Live, Surface fallback/recovery, and disk installation entries. After 10 seconds, it starts Live with `nopersistent`. To use basic graphics, press `e` on Live, append `nomodeset` to the `linux` line and press `Ctrl+X`.
 
 Click and drag sideways to unlock the screen. Drag up from the bottom to open the app drawer, or swipe inward from either side of an app to return to the home screen.
 
@@ -89,7 +89,7 @@ For VMware, you can use `dist/sailfish-persistence-16G.vmdk` if you have a copy,
 python3 scripts/create-persistence-disk.py /path/to/sailfish-data.vmdk --size 32G
 ```
 
-The script creates a new VMDK with a GPT partition table and a `writable` ext4 partition. It does not modify physical disks or overwrite existing files. With the VM powered off, add the VMDK as an existing virtual disk in the hardware settings. Keep the Live ISO attached and choose **Sailfish OS Live (persistent)**. Reuse the same virtual disk after a normal shutdown. The 16 GiB image starts small and grows as data is written.
+The script creates a new VMDK with a GPT partition table and a `writable` ext4 partition. It does not modify physical disks or overwrite existing files. With the VM powered off, add the VMDK as an existing virtual disk in the hardware settings. Keep the Live ISO attached and select Live. Press `e`, replace `nopersistent` with `persistent` on the `linux` line and press `Ctrl+X`. Reuse the same virtual disk after a normal shutdown. The 16 GiB image starts small and grows as data is written.
 
 After booting, check the Ubuntu console:
 
@@ -111,7 +111,7 @@ python3 scripts/test-persistence-vm.py \
   --disk /path/to/test-data.vmdk --directory /path/to/new-test-results
 ```
 
-On older images, press `e` in GRUB, append `persistent` to the `linux` line, then press `Ctrl+X` to boot. This changes the options for that boot only. The current image already includes dedicated menu entries.
+Repeat the GRUB edit each time you want to use persistence.
 
 ## Console and networking
 

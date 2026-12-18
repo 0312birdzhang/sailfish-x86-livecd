@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run Angelfish through Sailfish's generic booster environment.
+export XDG_RUNTIME_DIR=/run/user/100000
+export WAYLAND_DISPLAY=/run/display/wayland-0
+export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_SHELL_INTEGRATION=xdg-shell
+export QT_WAYLAND_FORCE_DPI=260
+export QT_QPA_PLATFORM_PLUGIN_PATH=/opt/qt5/lib/qt5/plugins/platforms
+export QML2_IMPORT_PATH=/opt/qt5/lib/qt5/qml
+export QT_QUICK_CONTROLS_STYLE=org.kde.breeze
+export QT_QUICK_CONTROLS_MOBILE=1
+export QT_QPA_PLATFORMTHEME=kde
+unset QMLSCENE_DEVICE
+unset QT_WAYLAND_RESIZE_AFTER_SWAP
+exec /usr/bin/angelfish "$@"

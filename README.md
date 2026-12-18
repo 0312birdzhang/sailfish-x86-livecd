@@ -10,6 +10,7 @@ This live image runs 32-bit Sailfish OS 5.2.0.22 (i486) in a container on 64-bit
 - casper boots Ubuntu from SquashFS and saves changes to a persistence volume labeled `writable`. If that volume is absent, it keeps changes in RAM.
 - systemd-nspawn runs Sailfish and its user session in a container. The container has `CAP_SYS_TIME` so the Sailfish clock service can set the system time.
 - Xorg and Weston 9 display Lipstick's nested Wayland output. Weston 9 provides the legacy `wl_shell` protocol used by Qt 5.6.
+- The default Sailfish browser window uses a transparent background so its opaque window surface cannot cover the WebRender page.
 - Mesa 25.2.8 is built from a fixed source release for amd64 and i386, with `EGL_WL_bind_wayland_display` and `wl_drm` enabled for Qt 5.6. Weston uses the amd64 build; Lipstick and Sailfish apps use the i386 build.
 - [`src/wayland-parent.c`](src/wayland-parent.c) handles Lipstick's use of `WAYLAND_DISPLAY` as both a server and a client, including Wayland clients loaded on demand by GLVND. The launcher uses `sg` to preserve Lipstick's `privileged` group membership.
 - The container can access `/dev/dri`, and its hardware group IDs match the Ubuntu host's. The graphics library cache lets the app preloader and regular apps load the same Mesa build.

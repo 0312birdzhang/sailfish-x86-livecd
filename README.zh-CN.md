@@ -11,6 +11,7 @@
 - systemd-nspawn 启动独立的 Sailfish 系统和用户会话。
 - 容器提供 `CAP_SYS_TIME`，供 Sailfish 时钟服务调整系统时间。
 - Xorg 与 Weston 9 接收 Lipstick 的嵌套 Wayland 输出。Weston 9 提供 Qt 5.6 使用的旧版 `wl_shell` 协议。
+- 默认 Sailfish 浏览器窗口使用透明背景，避免不透明的窗口表面覆盖 WebRender 网页内容。
 - Mesa 25.2.8 从固定源码构建为 amd64 和 i386 两套，启用 Qt 5.6 所需的 `EGL_WL_bind_wayland_display` / `wl_drm`。前者供 Weston 使用，后者供 Lipstick 与应用使用。
 - `src/wayland-parent.c` 处理 Lipstick 服务端与客户端共用 `WAYLAND_DISPLAY` 的兼容问题，也支持 GLVND 延迟加载的 Wayland 客户端。启动脚本通过 `sg` 保留 Lipstick 的 privileged 组身份。
 - 容器接入 `/dev/dri`，Sailfish 硬件组号与 Ubuntu 对齐，图形库缓存让应用预加载器与普通应用加载同一套 Mesa。

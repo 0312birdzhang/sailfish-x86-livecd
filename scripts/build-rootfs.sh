@@ -49,6 +49,7 @@ fi
 rsync -a "$source_directory/overlay/sailfish/" "$sailfish_root/"
 python3 "$source_directory/scripts/configure-developer-page.py" "$sailfish_root"
 python3 "$source_directory/scripts/configure-home-hint.py" "$sailfish_root"
+python3 "$source_directory/scripts/configure-browser-background.py" "$sailfish_root"
 bash "$source_directory/scripts/build-wifi.sh" "$sailfish_root"
 mkdir -p "$sailfish_root/usr/lib/sailfish-live"
 gcc -m32 -shared -fPIC -nostdlib -Wall -Wextra -Werror \

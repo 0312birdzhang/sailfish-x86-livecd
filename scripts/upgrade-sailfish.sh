@@ -63,8 +63,9 @@ fi
 build_zypper install --force --no-recommends -- gnu-bash "$@"
 if [ -x /usr/bin/bash ]; then ln -sfn ../usr/bin/bash /bin/bash; fi
 /bin/bash -c 'test -n "$BASH_VERSION"'
-# The SDK upgrade alone does not install the settings page patched by the LiveCD.
-build_zypper install --no-recommends jolla-developer-mode
+# The SDK upgrade alone does not install the packages patched by the LiveCD.
+build_zypper install --no-recommends jolla-developer-mode sailfish-browser sailfish-content-browser-default
 test -s /usr/share/jolla-settings/pages/developermode/developermode.qml
+test -s /usr/share/sailfish-browser/shared/BrowserWindow.qml
 . /etc/os-release
 test "$VERSION_ID" = "$release"

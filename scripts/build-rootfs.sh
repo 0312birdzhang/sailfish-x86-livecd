@@ -33,7 +33,8 @@ if [[ ! -f "$work_directory/build/sailfish-root-$release_version.complete" ]]; t
 fi
 
 if [[ ! -f "$work_directory/build/sailfish-root-$release_version.complete" ||
-      ! -s "$sailfish_root/usr/share/jolla-settings/pages/developermode/developermode.qml" ]]; then
+      ! -s "$sailfish_root/usr/share/jolla-settings/pages/developermode/developermode.qml" ||
+      ! -s "$sailfish_root/usr/share/sailfish-browser/shared/BrowserWindow.qml" ]]; then
     cp "$source_directory/scripts/upgrade-sailfish.sh" "$sailfish_root/tmp/upgrade-sailfish.sh"
     mkdir -p "$sailfish_root/tmp/sailfish-package-manager"
     cp "$work_directory/downloads/sailfish-package-manager/$release_version/"*.rpm \
